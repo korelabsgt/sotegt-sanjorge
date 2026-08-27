@@ -3,21 +3,44 @@
 import { createClient } from "@/utils/supabase/server";
 import supabaseAdmin from "@/utils/supabase/admin";
 
+const TAM_PAGINA_AFILIADOS = 1000;
+
+async function listarAfiliadosRaw(liderId?: string) {
+  const supabase = await createClient();
+  const acumulado: Record<string, unknown>[] = [];
+  let desde = 0;
+
+  while (true) {
+    let query = supabase
+      .from("afiliados")
+      .select("*")
+      .order("created_at", { ascending: true })
+      .range(desde, desde + TAM_PAGINA_AFILIADOS - 1);
+
+    if (liderId) {
+      query = query.eq("lider_id", liderId);
+    }
+
+    const { data, error } = await query;
+    if (error) throw new Error(error.message);
+
+    const filas = data ?? [];
+    if (!filas.length) break;
+
+    acumulado.push(...filas);
+
+    if (filas.length < TAM_PAGINA_AFILIADOS) break;
+    desde += TAM_PAGINA_AFILIADOS;
+  }
+
+  return acumulado;
+}
+
 export async function obtenerAfiliadosAction(liderId?: string) {
   const supabase = await createClient();
 
-  let query = supabase.from("afiliados").select("*");
-
-  if (liderId) {
-    query = query.eq("lider_id", liderId);
-  }
-
-  const { data: afiliados, error } = await query.order("created_at", {
-    ascending: true,
-  });
-
-  if (error) throw new Error(error.message);
-  if (!afiliados) return [];
+  const afiliados = await listarAfiliadosRaw(liderId);
+  if (!afiliados.length) return [];
 
   const liderIds = [
     ...new Set(afiliados.map((a) => a.lider_id).filter((id) => id)),
@@ -112,14 +135,32 @@ export async function obtenerConteoPadronAction() {
 
 export async function obtenerReligionesUnicasAction() {
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("afiliados")
-    .select("religion");
+  const religiones = new Set<string>();
+  let desde = 0;
 
-  if (error) {
-    console.error("Error al obtener religiones:", error);
-    return [];
+  while (true) {
+    const { data, error } = await supabase
+      .from("afiliados")
+      .select("religion")
+      .range(desde, desde + TAM_PAGINA_AFILIADOS - 1);
+
+    if (error) {
+      console.error("Error al obtener religiones:", error);
+      return [];
+    }
+
+    const filas = data ?? [];
+    if (!filas.length) break;
+
+    filas.forEach((d) => {
+      if (d.religion) religiones.add(String(d.religion));
+    });
+
+    if (filas.length < TAM_PAGINA_AFILIADOS) break;
+    desde += TAM_PAGINA_AFILIADOS;
   }
-  const uniq = Array.from(new Set(data.map((d: any) => d.religion).filter(Boolean)));
-  return uniq.filter(r => r !== "Católico" && r !== "Evangélico");
+
+  return Array.from(religiones).filter(
+    (r) => r !== "Católico" && r !== "Evangélico",
+  );
 }

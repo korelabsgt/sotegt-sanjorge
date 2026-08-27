@@ -15,6 +15,14 @@ import {
   User,
   Heart,
 } from "lucide-react";
+import { MorphIcon } from "morphicons/react";
+import { EllipsisVertical, GripVertical } from "lucide";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { motion, AnimatePresence } from "framer-motion";
 import { eliminar } from "./acciones";
 import {
@@ -65,6 +73,89 @@ function LideresSkeleton({ esAdminOSuper }: { esAdminOSuper: boolean }) {
         </div>
       ))}
     </div>
+  );
+}
+
+function LiderAccionesDropdown({
+  lider,
+  tieneAfiliados,
+  onEditar,
+  onDataChange,
+}: {
+  lider: Lider;
+  tieneAfiliados: boolean;
+  onEditar: (lider: Lider) => void;
+  onDataChange: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [hovered, setHovered] = useState(false);
+
+  const handleEliminar = () => {
+    if (tieneAfiliados) {
+      Swal.fire({
+        icon: "error",
+        title: "No se puede eliminar",
+        text: "No se puede eliminar porque hay afiliados en el sistema asignados a esta célula.",
+        confirmButtonColor: "#2563eb",
+      });
+      return;
+    }
+    eliminar(lider, onDataChange);
+  };
+
+  return (
+    <DropdownMenu open={open} onOpenChange={setOpen}>
+      <DropdownMenuTrigger asChild>
+        <button
+          type="button"
+          aria-label="Opciones del líder"
+          className={`flex h-10 w-10 items-center justify-center rounded-xl bg-transparent transition-all ${
+            open
+              ? "bg-blue-50 text-blue-600"
+              : "text-gray-600 hover:bg-blue-50 hover:text-blue-600"
+          }`}
+          onClick={(e) => e.stopPropagation()}
+          onMouseEnter={() => setHovered(true)}
+          onMouseLeave={() => setHovered(false)}
+        >
+          <MorphIcon
+            icon={open || hovered ? GripVertical : EllipsisVertical}
+            size={20}
+            strokeWidth={2.25}
+            spring="snappy"
+            className="shrink-0"
+            aria-hidden
+          />
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent
+        align="end"
+        sideOffset={8}
+        className="w-48 rounded-xl border-gray-200 p-1.5 shadow-lg"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <DropdownMenuItem
+          className="cursor-pointer gap-2.5 rounded-lg px-3 py-2.5 text-sm font-bold text-blue-600 focus:bg-blue-50 focus:text-blue-700"
+          onClick={(e) => {
+            e.stopPropagation();
+            onEditar(lider);
+          }}
+        >
+          <Pencil className="h-4 w-4 shrink-0" />
+          Editar líder
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          className="cursor-pointer gap-2.5 rounded-lg px-3 py-2.5 text-sm font-bold text-red-600 focus:bg-red-50 focus:text-red-700"
+          onClick={(e) => {
+            e.stopPropagation();
+            handleEliminar();
+          }}
+        >
+          <Trash2 className="h-4 w-4 shrink-0" />
+          Eliminar
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 
@@ -286,41 +377,13 @@ export default function Lideres({
 
               {/* Botones de Acción - Siempre a la Derecha en Desktop */}
               {rolUsuarioSesion !== "LIDER" && (
-                <div className="hidden md:flex items-center gap-2 px-4 py-2 border-l border-gray-100 bg-gray-50/30">
-
-
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    className="h-9 px-3 text-blue-600 hover:bg-blue-600 hover:text-white rounded-lg transition-colors"
-                    onClick={(e) => { e.stopPropagation(); onEditar(lider); }}
-                  >
-                    <Pencil className="h-4 w-4 mr-2" />
-                    <span className="text-[10px] font-bold uppercase">Editar Líder</span>
-                  </Button>
-                  
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    className="h-9 px-3 rounded-lg transition-colors text-red-500 hover:bg-red-600 hover:text-white"
-                    onClick={(e) => { 
-                      e.stopPropagation(); 
-                      if (tieneAfiliados) {
-                        Swal.fire({
-                          icon: "error",
-                          title: "No se puede eliminar",
-                          text: "No se puede eliminar porque hay afiliados en el sistema asignados a esta célula.",
-                          confirmButtonColor: "#2563eb"
-                        });
-                      } else {
-                        eliminar(lider, onDataChange);
-                      }
-                    }}
-                    title="Eliminar líder"
-                  >
-                    <Trash2 className="h-4 w-4 mr-2" />
-                    <span className="text-[10px] font-bold uppercase">Eliminar</span>
-                  </Button>
+                <div className="hidden md:flex items-center justify-center px-3 py-2 border-l border-gray-100 bg-gray-50/30">
+                  <LiderAccionesDropdown
+                    lider={lider}
+                    tieneAfiliados={tieneAfiliados}
+                    onEditar={onEditar}
+                    onDataChange={onDataChange}
+                  />
                 </div>
               )}
 

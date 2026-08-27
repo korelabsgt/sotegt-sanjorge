@@ -1,11 +1,16 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import * as XLSX from "xlsx";
 import { Button } from "@/components/ui/button";
 import { ChevronDown, Crown, Heart, User, Phone, MessageCircle, FileSpreadsheet, Loader2 } from "lucide-react";
+import { MorphIcon } from "morphicons/react";
+import { FileSpreadsheet as FileSpreadsheetIcon, TableProperties } from "lucide";
 import type { Afiliado, Lider } from "./esquemas";
 import { motion } from "framer-motion";
+import {
+  descargarExcelCelulaMiembros,
+  descargarExcelGeneralMiembros,
+} from "./reportes/excelMiembros";
 
 interface Props {
   afiliados: Afiliado[];
@@ -31,6 +36,7 @@ export default function AfiliadosGeneral({
   const [liderAbiertoId, setLiderAbiertoId] = useState<string | null>(null);
   const [exportando, setExportando] = useState(false);
   const [exportandoId, setExportandoId] = useState<string | null>(null);
+  const [excelGeneralHovered, setExcelGeneralHovered] = useState(false);
 
   const esAdminOSuper = ["ADMIN", "SUPER", "ADMINISTRADOR"].includes(rolUsuarioSesion.toUpperCase());
 
@@ -54,99 +60,20 @@ export default function AfiliadosGeneral({
     return `https://wa.me/${numeroFinal}`;
   };
 
-  const timestampArchivo = () => {
-    const ts = new Date();
-    const pad = (n: number) => String(n).padStart(2, "0");
-    return `${ts.getFullYear()}${pad(ts.getMonth() + 1)}${pad(ts.getDate())}-${pad(ts.getHours())}${pad(ts.getMinutes())}`;
-  };
-
-  const encabezado = [
-    "No.", "Nombres", "Apellidos", "DPI", "Padrón", "Teléfono", "Teléfono 2", "Teléfono 3",
-    "Edad", "Sexo", "Empadronado", "Líder", "Ubicación", "Sector",
-    "Programa de Interés", "Religión", "Condición Especial", "Fecha de Registro"
-  ];
-
-  const construirFilasGrupo = (list: Afiliado[], lider: Lider | null) => {
-    const liderRow = list.find((a) => !!a.es_lider) ?? list[0];
-    const titulares = list.filter((a) => !a.familiar_de && a.id !== liderRow?.id);
-    const familiaresPorTitular = new Map<string, Afiliado[]>();
-    list.forEach(a => {
-      if (a.familiar_de) {
-        if (!familiaresPorTitular.has(a.familiar_de)) familiaresPorTitular.set(a.familiar_de, []);
-        familiaresPorTitular.get(a.familiar_de)!.push(a);
-      }
-    });
-    const ordenados: Afiliado[] = [];
-    if (liderRow) {
-      ordenados.push(liderRow);
-      familiaresPorTitular.get(liderRow.id)?.forEach(f => ordenados.push(f));
-    }
-    titulares.forEach(t => {
-      ordenados.push(t);
-      familiaresPorTitular.get(t.id)?.forEach(f => ordenados.push(f));
-    });
-
-    const filas: (string | number)[][] = [];
-    ordenados.forEach((a, idx) => {
-      filas.push([
-        idx + 1,
-        a.nombres,
-        a.apellidos,
-        a.dpi || "—",
-        a.no_padron || "—",
-        a.telefono || "—",
-        a.telefono2 || "—",
-        a.telefono3 || "—",
-        calcularEdad(a.nacimiento),
-        a.sexo === "M" ? "Masculino" : "Femenino",
-        a.empadronado ? "Sí" : "No",
-        lider ? `${lider.nombres} ${lider.apellidos}` : "Sin Líder",
-        a.lugar_nombre || "—",
-        a.sector_nombre || "—",
-        a.politica || "—",
-        a.religion || "—",
-        a.condicion_especial || "—",
-        new Date(a.created_at).toLocaleDateString("es-GT"),
-      ]);
-    });
-    return filas;
-  };
-
-  // Excel general MULTI-HOJA — solo ADMIN/SUPER
-  const exportarExcelGeneral = () => {
+  const exportarExcelGeneral = async () => {
     setExportando(true);
     try {
-      const wb = XLSX.utils.book_new();
-      afiliadosAgrupados.forEach(({ lider, afiliados: list }) => {
-        const nombreHoja = (lider
-          ? `${lider.nombres} ${lider.apellidos}`
-          : "Sin Lider").slice(0, 31);
-        const filas = [encabezado, ...construirFilasGrupo(list, lider)];
-        const ws = XLSX.utils.aoa_to_sheet(filas);
-        XLSX.utils.book_append_sheet(wb, ws, nombreHoja);
-      });
-      XLSX.writeFile(wb, `miembros-general-${timestampArchivo()}.xlsx`);
+      await descargarExcelGeneralMiembros(afiliadosAgrupados);
     } finally {
       setExportando(false);
     }
   };
 
-  // Excel individual por célula (una hoja)
-  const exportarExcelCelula = (lider: Lider | null, list: Afiliado[]) => {
+  const exportarExcelCelula = async (lider: Lider | null, list: Afiliado[]) => {
     const key = lider?.id || "sin-lider";
     setExportandoId(key);
     try {
-      const wb = XLSX.utils.book_new();
-      const nombreHoja = (lider
-        ? `${lider.nombres} ${lider.apellidos}`
-        : "Sin Lider").slice(0, 31);
-      const filas = [encabezado, ...construirFilasGrupo(list, lider)];
-      const ws = XLSX.utils.aoa_to_sheet(filas);
-      XLSX.utils.book_append_sheet(wb, ws, nombreHoja);
-      const nombreBase = lider
-        ? `celula-${lider.nombres.toLowerCase().replace(/\s+/g, "-")}`
-        : "celula-sin-lider";
-      XLSX.writeFile(wb, `${nombreBase}-${timestampArchivo()}.xlsx`);
+      await descargarExcelCelulaMiembros({ lider, afiliados: list });
     } finally {
       setExportandoId(null);
     }
@@ -230,15 +157,27 @@ export default function AfiliadosGeneral({
           <Button
             type="button"
             variant="outline"
-            size="sm"
             disabled={exportando}
-            onClick={exportarExcelGeneral}
-            className="gap-2 font-bold border-green-200 bg-green-50/70 text-green-900 hover:bg-green-100 text-xs"
+            onClick={() => {
+              void exportarExcelGeneral();
+            }}
+            onMouseEnter={() => setExcelGeneralHovered(true)}
+            onMouseLeave={() => setExcelGeneralHovered(false)}
+            onFocus={() => setExcelGeneralHovered(true)}
+            onBlur={() => setExcelGeneralHovered(false)}
+            className="h-11 gap-2.5 rounded-xl border-green-300 bg-green-50/80 px-5 py-2.5 text-sm font-bold text-green-900 shadow-sm transition-all hover:border-green-400 hover:bg-green-100 hover:shadow-md md:text-base"
           >
             {exportando ? (
-              <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+              <Loader2 className="h-6 w-6 shrink-0 animate-spin" />
             ) : (
-              <FileSpreadsheet className="w-4 h-4 shrink-0" />
+              <MorphIcon
+                icon={excelGeneralHovered ? TableProperties : FileSpreadsheetIcon}
+                size={26}
+                strokeWidth={2.25}
+                spring="snappy"
+                className="shrink-0 text-green-700"
+                aria-hidden
+              />
             )}
             Excel General (por célula)
           </Button>
@@ -274,7 +213,9 @@ export default function AfiliadosGeneral({
                 <button
                   type="button"
                   disabled={exportandoId === liderId}
-                  onClick={() => exportarExcelCelula(lider, list)}
+                  onClick={() => {
+                    void exportarExcelCelula(lider, list);
+                  }}
                   className="flex items-center gap-1 text-[10px] font-bold text-green-700 hover:bg-green-100 px-2 py-1 rounded-md transition-colors border border-green-200 bg-green-50"
                   title="Descargar Excel de esta célula"
                 >

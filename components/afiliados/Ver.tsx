@@ -6,15 +6,28 @@ import { toast } from "react-toastify";
 import {
   Search,
   X,
-  BarChart3,
-  Settings,
-  UserPlus,
-  Users,
-  ClipboardList,
-  Shield,
-  Crown,
+  BarChart3 as BarChart3Icon,
+  Settings as SettingsIcon,
   FileBarChart,
 } from "lucide-react";
+import { MorphIcon } from "morphicons/react";
+import {
+  Crown,
+  Medal,
+  Users,
+  UsersRound,
+  ClipboardList,
+  ListChecks,
+  Shield,
+  ShieldCheck,
+  BarChart3,
+  ChartColumn,
+  Settings,
+  SlidersHorizontal,
+  UserPlus,
+  UserRoundPlus,
+} from "lucide";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import EstadisticasTabs from "./estadisticas/EstadisticasTabs";
 import ConfiguracionSistema from "../dashboard/ConfiguracionSistema";
@@ -46,7 +59,17 @@ type Lugar = {
 };
 type Tab = "Lideres" | "Afiliados" | "Padron" | "Administrativos";
 
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+type TabVerConfig = {
+  id: Tab;
+  label: string;
+  icon: typeof Crown;
+  iconHover: typeof Crown;
+  activo: string;
+  bordeActivo: string;
+  inactivo: string;
+};
+
+type AccionHeader = "stats" | "config" | "nuevo";
 
 export const AFILIACION_VER_QK = ["afiliacion-ver-dashboard"] as const;
 
@@ -154,6 +177,8 @@ export default function Ver() {
 
   const [isFirstMemberAddition, setIsFirstMemberAddition] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
+  const [hoveredTab, setHoveredTab] = useState<Tab | null>(null);
+  const [hoveredAction, setHoveredAction] = useState<AccionHeader | null>(null);
 
   const { data: afiliados = [], isPending: isLoadingAfiliados } = useQuery({
     queryKey: ["afiliados-gl"],
@@ -175,6 +200,51 @@ export default function Ver() {
   });
 
   const padronHabilitado = configSis?.padron === true;
+
+  const tabsVer = useMemo((): TabVerConfig[] => {
+    const base: TabVerConfig[] = [
+      {
+        id: "Lideres",
+        label: "Líderes",
+        icon: Crown,
+        iconHover: Medal,
+        activo: "text-orange-600 bg-orange-50/90",
+        bordeActivo: "border-orange-500",
+        inactivo: "hover:text-orange-600 hover:bg-orange-50/50",
+      },
+      {
+        id: "Afiliados",
+        label: "Miembros",
+        icon: Users,
+        iconHover: UsersRound,
+        activo: "text-purple-700 bg-purple-50/90",
+        bordeActivo: "border-purple-600",
+        inactivo: "hover:text-purple-700 hover:bg-purple-50/50",
+      },
+    ];
+    if (!esAdminOSuper) return base;
+    if (padronHabilitado) {
+      base.push({
+        id: "Padron",
+        label: "Padrón",
+        icon: ClipboardList,
+        iconHover: ListChecks,
+        activo: "text-green-700 bg-green-50/90",
+        bordeActivo: "border-green-600",
+        inactivo: "hover:text-green-700 hover:bg-green-50/50",
+      });
+    }
+    base.push({
+      id: "Administrativos",
+      label: "Administrativos",
+      icon: Shield,
+      iconHover: ShieldCheck,
+      activo: "text-blue-700 bg-blue-50/90",
+      bordeActivo: "border-blue-600",
+      inactivo: "hover:text-blue-700 hover:bg-blue-50/50",
+    });
+    return base;
+  }, [esAdminOSuper, padronHabilitado]);
 
   const invalidateAfiliadosRelatedQueries = () => {
     queryClient.invalidateQueries({ queryKey: ["afiliados-lider"] });
@@ -283,7 +353,7 @@ export default function Ver() {
           <div className="flex items-center gap-4 w-full md:w-auto">
             <h1 className="text-2xl font-bold text-black md:text-3xl whitespace-nowrap flex items-center gap-2">
               Gestión de Datos{" "}
-              <BarChart3 className="w-6 h-6 md:w-8 md:h-8 text-blue-600" />
+              <BarChart3Icon className="w-6 h-6 md:w-8 md:h-8 text-blue-600" />
             </h1>
           </div>
           <div className="relative w-full md:w-96">
@@ -300,94 +370,113 @@ export default function Ver() {
           </div>
           <div className="flex flex-col md:flex-row items-stretch md:items-center justify-end gap-2 w-full md:w-auto">
             <Button
-              onClick={() => setIsEstadisticasOpen(true)}
+              type="button"
+              onClick={() => {
+                queryClient.invalidateQueries({ queryKey: ["afiliados-gl"] });
+                setIsEstadisticasOpen(true);
+              }}
               variant="outline"
-              className="gap-2 w-full text-xs md:text-xl font-bold"
+              onMouseEnter={() => setHoveredAction("stats")}
+              onMouseLeave={() => setHoveredAction(null)}
+              onFocus={() => setHoveredAction("stats")}
+              onBlur={() => setHoveredAction(null)}
+              className="gap-2 w-full md:w-auto rounded-xl border-blue-200 bg-white px-4 py-2.5 text-sm md:text-base font-bold text-[#06c] shadow-sm transition-all hover:border-blue-400 hover:bg-blue-50/80 hover:shadow-md"
             >
-              <BarChart3 className="w-4 h-4 md:w-6 md:h-6" /> Estadísticas
-              Generales
+              <MorphIcon
+                icon={
+                  hoveredAction === "stats" ? ChartColumn : BarChart3
+                }
+                size={22}
+                strokeWidth={2.25}
+                spring="snappy"
+                className="shrink-0"
+                aria-hidden
+              />
+              Estadísticas Generales
             </Button>
             {esAdminOSuper && (
               <Button
+                type="button"
                 onClick={() => setIsConfigOpen(true)}
                 variant="outline"
-                className="gap-2 w-full text-xs md:text-xl font-bold"
+                onMouseEnter={() => setHoveredAction("config")}
+                onMouseLeave={() => setHoveredAction(null)}
+                onFocus={() => setHoveredAction("config")}
+                onBlur={() => setHoveredAction(null)}
+                className="gap-2 w-full md:w-auto rounded-xl border-blue-200 bg-white px-4 py-2.5 text-sm md:text-base font-bold text-[#06c] shadow-sm transition-all hover:border-blue-400 hover:bg-blue-50/80 hover:shadow-md"
               >
-                <Settings className="w-4 h-4 md:w-6 md:h-6" /> Configuraciones
+                <MorphIcon
+                  icon={
+                    hoveredAction === "config"
+                      ? SlidersHorizontal
+                      : Settings
+                  }
+                  size={22}
+                  strokeWidth={2.25}
+                  spring="snappy"
+                  className="shrink-0"
+                  aria-hidden
+                />
+                Configuraciones
               </Button>
             )}
             {esAdminOSuper && (
               <Button
+                type="button"
                 onClick={handleOpenCreateLiderModal}
-                className="gap-2 w-full text-xl font-bold"
+                onMouseEnter={() => setHoveredAction("nuevo")}
+                onMouseLeave={() => setHoveredAction(null)}
+                onFocus={() => setHoveredAction("nuevo")}
+                onBlur={() => setHoveredAction(null)}
+                className="gap-2 w-full md:w-auto rounded-xl bg-[#06c] px-4 py-2.5 text-sm md:text-base font-bold text-white shadow-md transition-all hover:bg-[#0056b3] hover:shadow-lg"
               >
-                <UserPlus className="w-6 h-6" /> Nuevo Líder
+                <MorphIcon
+                  icon={
+                    hoveredAction === "nuevo" ? UserRoundPlus : UserPlus
+                  }
+                  size={22}
+                  strokeWidth={2.25}
+                  spring="snappy"
+                  className="shrink-0"
+                  aria-hidden
+                />
+                Nuevo Líder
               </Button>
             )}
           </div>
         </div>
 
-        <div className="flex border-b mb-6 overflow-x-auto no-scrollbar whitespace-nowrap">
-          <button
-            onClick={() => setActiveTab("Lideres")}
-            className={`px-4 py-3 text-sm md:text-base font-black uppercase flex items-center gap-2 transition-all ${
-              activeTab === "Lideres"
-                ? "border-b-4 border-orange-500 text-orange-600 bg-orange-50/50"
-                : "text-gray-400 hover:text-gray-600 border-b-4 border-transparent"
-            }`}
-          >
-            <Crown
-              className={`w-4 h-4 md:w-5 md:h-5 ${activeTab === "Lideres" ? "text-orange-500" : ""}`}
-            />
-            Líderes
-          </button>
-
-          <button
-            onClick={() => setActiveTab("Afiliados")}
-            className={`px-4 py-3 text-sm md:text-base font-black uppercase flex items-center gap-2 transition-all ${
-              activeTab === "Afiliados"
-                ? "border-b-4 border-purple-600 text-purple-700 bg-purple-50/50"
-                : "text-gray-400 hover:text-gray-600 border-b-4 border-transparent"
-            }`}
-          >
-            <Users
-              className={`w-4 h-4 md:w-5 md:h-5 ${activeTab === "Afiliados" ? "text-purple-600" : ""}`}
-            />
-            Miembros
-          </button>
-
-          {(rol === "ADMINISTRADOR" || rol === "SUPER" || rol === "ADMIN") && (
-            <>
-              {padronHabilitado && (
-                <button
-                  onClick={() => setActiveTab("Padron")}
-                  className={`px-4 py-3 text-sm md:text-base font-black uppercase flex items-center gap-2 transition-all ${
-                    activeTab === "Padron"
-                      ? "border-b-4 border-green-600 text-green-700 bg-green-50/50"
-                      : "text-gray-400 hover:text-gray-600 border-b-4 border-transparent"
-                  }`}
-                >
-                  <ClipboardList
-                    className={`w-4 h-4 md:w-5 md:h-5 ${activeTab === "Padron" ? "text-green-600" : ""}`}
-                  />
-                  Padrón
-                </button>
-              )}
+        <div className="flex border-b border-slate-200 mb-6 overflow-x-auto no-scrollbar whitespace-nowrap gap-0.5">
+          {tabsVer.map((tab) => {
+            const activo = activeTab === tab.id;
+            const hovered = hoveredTab === tab.id;
+            return (
               <button
-                onClick={() => setActiveTab("Administrativos")}
-                className={`px-4 py-3 text-sm md:text-base font-black uppercase flex items-center gap-2 transition-all ${
-                  activeTab === "Administrativos"
-                    ? "border-b-4 border-blue-600 text-blue-700 bg-blue-50/50"
-                    : "text-gray-400 hover:text-gray-600 border-b-4 border-transparent"
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                onMouseEnter={() => setHoveredTab(tab.id)}
+                onMouseLeave={() => setHoveredTab(null)}
+                onFocus={() => setHoveredTab(tab.id)}
+                onBlur={() => setHoveredTab(null)}
+                className={`flex items-center justify-center gap-2 py-2.5 px-4 rounded-t-lg text-sm font-bold uppercase tracking-wide transition-all flex-1 min-w-0 text-center leading-tight md:text-base border-b-4 -mb-px ${
+                  activo
+                    ? `${tab.activo} ${tab.bordeActivo}`
+                    : `text-slate-400 border-transparent ${tab.inactivo}`
                 }`}
               >
-                <Shield
-                  className={`w-4 h-4 md:w-5 md:h-5 ${activeTab === "Administrativos" ? "text-blue-600" : ""}`}
+                <MorphIcon
+                  icon={hovered || activo ? tab.iconHover : tab.icon}
+                  size={20}
+                  strokeWidth={2.25}
+                  spring="snappy"
+                  className="shrink-0"
+                  aria-hidden
                 />
-                Administrativos
+                <span>{tab.label}</span>
               </button>
-            </>
-          )}
+            );
+          })}
         </div>
 
         {activeTab === "Lideres" && (
@@ -459,7 +548,7 @@ export default function Ver() {
                 <div className="flex flex-col">
                   <h3 className="text-base md:text-xl font-bold uppercase flex items-center gap-2">
                     Estadísticas Generales{" "}
-                    <BarChart3 className="w-5 h-5 text-blue-600" />
+                    <BarChart3Icon className="w-5 h-5 text-blue-600" />
                   </h3>
                   <p className="text-[9px] text-gray-500 font-bold uppercase mt-1">
                     Análisis global de {afiliados.length} registros
@@ -477,7 +566,13 @@ export default function Ver() {
               </div>
               <div className="flex-1 overflow-y-auto bg-gray-50/30 py-4 md:p-6">
                 <div className="max-w-[1600px] mx-auto">
-                  <EstadisticasTabs afiliados={afiliados} />
+                  {isLoadingAfiliados ? (
+                    <p className="py-16 text-center text-sm font-semibold text-slate-500">
+                      Cargando registros para estadísticas…
+                    </p>
+                  ) : (
+                    <EstadisticasTabs afiliados={afiliados} />
+                  )}
                 </div>
               </div>
             </DialogPanel>
@@ -498,7 +593,7 @@ export default function Ver() {
           <DialogPanel className="mx-auto w-full md:w-[70vw] max-w-none bg-white rounded-none sm:rounded-3xl shadow-2xl overflow-hidden h-full sm:h-[95vh] flex flex-col">
             <div className="p-6 border-b border-gray-100 flex justify-between items-center bg-gray-50/50 shrink-0">
               <h2 className="text-2xl font-black text-blue-900 flex items-center gap-2">
-                <Settings className="h-6 w-6" /> Configuración del Sistema
+                <SettingsIcon className="h-6 w-6" /> Configuración del Sistema
               </h2>
               <button
                 onClick={() => setIsConfigOpen(false)}

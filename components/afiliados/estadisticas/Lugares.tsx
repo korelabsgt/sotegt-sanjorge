@@ -17,6 +17,9 @@ import { useQuery } from "@tanstack/react-query";
 import { obtenerSectoresAction } from "../forms/afiliados/catalogos";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import TablaCalorEstadisticas, {
+  type FilaTablaCalor,
+} from "./TablaCalorEstadisticas";
 
 interface Props {
   afiliados: Afiliado[];
@@ -97,16 +100,34 @@ export default function Lugares({ afiliados }: Props) {
     });
   }, [afiliados, sectores]);
 
+  const filasCalor = useMemo((): FilaTablaCalor[] => {
+    const total = afiliados.length;
+    if (total === 0) return [];
+
+    const filas: FilaTablaCalor[] = [];
+    datosPorSector.forEach((sector) => {
+      sector.lugares.forEach((lugar) => {
+        filas.push({
+          etiqueta: `${lugar.name} · ${sector.sectorName}`,
+          valor: lugar.value,
+          porcentaje: (lugar.value / total) * 100,
+        });
+      });
+    });
+
+    return filas.sort((a, b) => b.valor - a.valor);
+  }, [datosPorSector, afiliados.length]);
+
   const CustomTooltip = ({ active, payload, label }: any) => {
     if (active && payload && payload.length) {
       return (
-        <div className="bg-white border border-gray-200 rounded-lg px-4 py-3 shadow-xl text-[9px] z-50">
+        <div className="bg-white border border-gray-200 rounded-lg px-4 py-3 shadow-xl text-xs md:text-sm z-50">
           <p className="font-bold text-gray-800 mb-2 border-b pb-1 uppercase">
             {label}
           </p>
           <p className="flex items-center gap-2">
             <span className="text-gray-600">Personas:</span>
-            <strong className="text-[#6366f1] text-xl">
+            <strong className="text-[#6366f1] text-lg md:text-xl">
               {payload[0].value}
             </strong>
           </p>
@@ -137,7 +158,7 @@ export default function Lugares({ afiliados }: Props) {
                 className="w-full flex items-center justify-between p-4 bg-gray-50 hover:bg-gray-100 transition-colors"
               >
                 <div className="flex flex-col items-start text-left">
-                  <span className="text-gray-800 text-sm md:text-base">
+                  <span className="text-gray-800 text-base md:text-lg">
                     {sectorData.sectorId === 0 ? (
                       <span className="text-blue-600 font-bold uppercase">{sectorData.sectorName}</span>
                     ) : (
@@ -170,13 +191,18 @@ export default function Lugares({ afiliados }: Props) {
                       {sectorData.lugares.length > 0 ? (
                         <div
                           className="w-full md:min-w-[550px]"
-                          style={{ height: Math.max(sectorData.lugares.length * 55 + 30, 100) }}
+                          style={{
+                            height: Math.max(
+                              sectorData.lugares.length * (isMobile ? 64 : 72) + 40,
+                              120,
+                            ),
+                          }}
                         >
                           <ResponsiveContainer width="100%" height="100%">
                             <BarChart
                               layout="vertical"
                               data={sectorData.lugares}
-                              margin={{ top: 10, right: 20, left: 0, bottom: 10 }}
+                              margin={{ top: 12, right: 24, left: 4, bottom: 12 }}
                             >
                               <CartesianGrid
                                 strokeDasharray="3 3"
@@ -198,13 +224,13 @@ export default function Lugares({ afiliados }: Props) {
                               />
                               <Bar
                                 dataKey="value"
-                                barSize={20}
+                                barSize={isMobile ? 24 : 30}
                                 shape={(props: any) => {
                                   const { x, y, width, height } = props;
                                   return (
                                     <Rectangle
                                       x={x}
-                                      y={y - 12}
+                                      y={y - (isMobile ? 14 : 16)}
                                       width={width}
                                       height={height}
                                       fill="#6366f1"
@@ -221,26 +247,40 @@ export default function Lugares({ afiliados }: Props) {
 
                                     if (!item) return null;
 
-                                    const percent = (item.value / sectorData.totalReal) * 100;
+                                    const percent =
+                                      (item.value / sectorData.totalReal) * 100;
+                                    const fsCount = isMobile ? 14 : 17;
+                                    const fsPct = isMobile ? 12 : 14;
+                                    const fsName = isMobile ? 12 : 15;
 
                                     return (
                                       <text
                                         x={x}
-                                        y={y + 22}
-                                        fill="#6b7280"
-                                        fontSize={9}
+                                        y={y + (isMobile ? 26 : 28)}
+                                        fill="#374151"
+                                        fontSize={fsName}
                                         className="uppercase"
                                         textAnchor="start"
                                       >
-                                        <>
-                                          <tspan fontSize={13} fontWeight="900" fill="#6366f1">
-                                            ({item.value}
-                                          </tspan>
-                                          <tspan fontWeight="400" fontSize={10} fill="#9ca3af">
-                                            {" "}| {percent.toFixed(0)}%)
-                                          </tspan>
-                                        </>
-                                        <tspan dx={5} fontWeight="600"> {item.name}</tspan>
+                                        <tspan
+                                          fontSize={fsCount}
+                                          fontWeight="900"
+                                          fill="#6366f1"
+                                        >
+                                          ({item.value}
+                                        </tspan>
+                                        <tspan
+                                          fontWeight="600"
+                                          fontSize={fsPct}
+                                          fill="#64748b"
+                                        >
+                                          {" "}
+                                          | {percent.toFixed(0)}%)
+                                        </tspan>
+                                        <tspan dx={6} fontWeight="700">
+                                          {" "}
+                                          {item.name}
+                                        </tspan>
                                       </text>
                                     );
                                   }}
@@ -262,6 +302,14 @@ export default function Lugares({ afiliados }: Props) {
           );
         })}
       </div>
+
+      <TablaCalorEstadisticas
+        titulo="Tabla de calor · ubicación"
+        descripcion="Intensidad por lugar respecto al total de afiliados"
+        filas={filasCalor}
+        etiquetaColumna="Personas"
+        colorRgbDefault="99, 102, 241"
+      />
     </div>
   );
 }
