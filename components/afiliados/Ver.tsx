@@ -21,7 +21,7 @@ import {
   Shield,
   ShieldCheck,
   BarChart3,
-  ChartColumn,
+  PieChart,
   Settings,
   SlidersHorizontal,
   UserPlus,
@@ -369,65 +369,61 @@ export default function Ver() {
             />
           </div>
           <div className="flex flex-col md:flex-row items-stretch md:items-center justify-end gap-2 w-full md:w-auto">
-            <Button
-              type="button"
-              onClick={() => {
-                queryClient.invalidateQueries({ queryKey: ["afiliados-gl"] });
-                setIsEstadisticasOpen(true);
-              }}
-              variant="outline"
-              onMouseEnter={() => setHoveredAction("stats")}
-              onMouseLeave={() => setHoveredAction(null)}
-              onFocus={() => setHoveredAction("stats")}
-              onBlur={() => setHoveredAction(null)}
-              className="gap-2 w-full md:w-auto rounded-xl border-blue-200 bg-white px-4 py-2.5 text-sm md:text-base font-bold text-[#06c] shadow-sm transition-all hover:border-blue-400 hover:bg-blue-50/80 hover:shadow-md"
+            <div
+              className={`grid w-full gap-2 md:flex md:w-auto md:gap-2 ${esAdminOSuper ? "grid-cols-2" : "grid-cols-1"}`}
             >
-              <MorphIcon
-                icon={
-                  hoveredAction === "stats" ? ChartColumn : BarChart3
-                }
-                size={22}
-                strokeWidth={2.25}
-                spring="snappy"
-                className="shrink-0"
-                aria-hidden
-              />
-              Estadísticas Generales
-            </Button>
-            {esAdminOSuper && (
               <Button
                 type="button"
-                onClick={() => setIsConfigOpen(true)}
+                onClick={() => {
+                  queryClient.invalidateQueries({ queryKey: ["afiliados-gl"] });
+                  setIsEstadisticasOpen(true);
+                }}
                 variant="outline"
-                onMouseEnter={() => setHoveredAction("config")}
-                onMouseLeave={() => setHoveredAction(null)}
-                onFocus={() => setHoveredAction("config")}
-                onBlur={() => setHoveredAction(null)}
-                className="gap-2 w-full md:w-auto rounded-xl border-blue-200 bg-white px-4 py-2.5 text-sm md:text-base font-bold text-[#06c] shadow-sm transition-all hover:border-blue-400 hover:bg-blue-50/80 hover:shadow-md"
+                onPointerEnter={() => setHoveredAction("stats")}
+                onPointerLeave={() => setHoveredAction(null)}
+                className="h-auto min-h-10 w-full flex-col gap-1 rounded-xl border-blue-200 bg-white px-2 py-2.5 text-xs font-bold leading-tight text-[#06c] shadow-sm transition-all hover:border-blue-400 hover:bg-blue-50/80 hover:shadow-md md:w-auto md:flex-row md:gap-2 md:px-4 md:text-base"
               >
                 <MorphIcon
-                  icon={
-                    hoveredAction === "config"
-                      ? SlidersHorizontal
-                      : Settings
-                  }
+                  icon={hoveredAction === "stats" ? PieChart : BarChart3}
                   size={22}
                   strokeWidth={2.25}
-                  spring="snappy"
-                  className="shrink-0"
+                  spring="bouncy"
+                  className="shrink-0 text-current"
                   aria-hidden
                 />
-                Configuraciones
+                <span className="text-center whitespace-normal">Estadísticas Generales</span>
               </Button>
-            )}
+              {esAdminOSuper && (
+                <Button
+                  type="button"
+                  onClick={() => setIsConfigOpen(true)}
+                  variant="outline"
+                  onPointerEnter={() => setHoveredAction("config")}
+                  onPointerLeave={() => setHoveredAction(null)}
+                  className="h-auto min-h-10 w-full flex-col gap-1 rounded-xl border-blue-200 bg-white px-2 py-2.5 text-xs font-bold leading-tight text-[#06c] shadow-sm transition-all hover:border-blue-400 hover:bg-blue-50/80 hover:shadow-md md:w-auto md:flex-row md:gap-2 md:px-4 md:text-base"
+                >
+                  <MorphIcon
+                    icon={
+                      hoveredAction === "config"
+                        ? SlidersHorizontal
+                        : Settings
+                    }
+                    size={22}
+                    strokeWidth={2.25}
+                    spring="bouncy"
+                    className="shrink-0 text-current"
+                    aria-hidden
+                  />
+                  <span className="text-center whitespace-normal">Configuraciones</span>
+                </Button>
+              )}
+            </div>
             {esAdminOSuper && (
               <Button
                 type="button"
                 onClick={handleOpenCreateLiderModal}
-                onMouseEnter={() => setHoveredAction("nuevo")}
-                onMouseLeave={() => setHoveredAction(null)}
-                onFocus={() => setHoveredAction("nuevo")}
-                onBlur={() => setHoveredAction(null)}
+                onPointerEnter={() => setHoveredAction("nuevo")}
+                onPointerLeave={() => setHoveredAction(null)}
                 className="gap-2 w-full md:w-auto rounded-xl bg-[#06c] px-4 py-2.5 text-sm md:text-base font-bold text-white shadow-md transition-all hover:bg-[#0056b3] hover:shadow-lg"
               >
                 <MorphIcon
@@ -436,8 +432,8 @@ export default function Ver() {
                   }
                   size={22}
                   strokeWidth={2.25}
-                  spring="snappy"
-                  className="shrink-0"
+                  spring="bouncy"
+                  className="shrink-0 text-current"
                   aria-hidden
                 />
                 Nuevo Líder
@@ -446,7 +442,7 @@ export default function Ver() {
           </div>
         </div>
 
-        <div className="flex border-b border-slate-200 mb-6 overflow-x-auto no-scrollbar whitespace-nowrap gap-0.5">
+        <div className="grid grid-cols-2 gap-2 mb-6 md:flex md:border-b md:border-slate-200 md:overflow-x-auto md:no-scrollbar md:whitespace-nowrap md:gap-0.5">
           {tabsVer.map((tab) => {
             const activo = activeTab === tab.id;
             const hovered = hoveredTab === tab.id;
@@ -459,7 +455,7 @@ export default function Ver() {
                 onMouseLeave={() => setHoveredTab(null)}
                 onFocus={() => setHoveredTab(tab.id)}
                 onBlur={() => setHoveredTab(null)}
-                className={`flex items-center justify-center gap-2 py-2.5 px-4 rounded-t-lg text-sm font-bold uppercase tracking-wide transition-all flex-1 min-w-0 text-center leading-tight md:text-base border-b-4 -mb-px ${
+                className={`flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-lg text-xs font-bold uppercase tracking-wide transition-all w-full text-center leading-tight md:gap-2 md:flex-1 md:min-w-0 md:px-4 md:rounded-t-lg md:text-base border-b-4 md:-mb-px whitespace-normal md:whitespace-nowrap ${
                   activo
                     ? `${tab.activo} ${tab.bordeActivo}`
                     : `text-slate-400 border-transparent ${tab.inactivo}`

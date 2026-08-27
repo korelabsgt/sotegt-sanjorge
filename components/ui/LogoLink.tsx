@@ -8,7 +8,7 @@ export default function LogoLink() {
   const router = useRouter();
 
   return (
-    <div className="flex justify-start items-start ml-5">
+    <div className="flex justify-start items-start ml-2.5">
       <motion.div
         className="cursor-pointer flex flex-row items-center gap-1 md:gap-3"
         onClick={() => router.push("/protected")}
@@ -27,7 +27,7 @@ export default function LogoLink() {
             alt="Afiliaciones CLM"
             height={100}
             width={100}
-            className="w-16 md:w-28 h-auto object-contain ml-2 mt-5"
+            className="w-16 md:w-28 h-auto object-contain ml-1 mt-5"
             priority
           />
         </motion.div>
