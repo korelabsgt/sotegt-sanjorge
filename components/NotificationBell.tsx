@@ -80,9 +80,7 @@ export default function NotificationBell({ className }: Props) {
       ) : (
         <span className="relative inline-flex">
           <MorphIcon
-            from={BellOff}
-            to={Bell}
-            progress={activo || hovered ? 1 : 0}
+            icon={activo || hovered ? Bell : BellOff}
             size={18}
             strokeWidth={2.25}
             spring="snappy"

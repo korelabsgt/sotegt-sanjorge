@@ -61,7 +61,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
               />
               <div className="shrink-0 justify-self-end">
                 <HeaderAuth />
-              </div>
+              </div>-
             </div>
           </nav>
           <AppNavBanner />
