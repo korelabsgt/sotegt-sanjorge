@@ -27,6 +27,13 @@ import MensajesEnviados from "./MensajesEnviados";
 import EditorMensaje, { BarraFormato } from "./EditorMensaje";
 import useUserData from "@/hooks/sesion/useUserData";
 import { mensajeVacio } from "@/lib/mensaje-html";
+import { type PeriodoMensajes } from "@/utils/formatoFechaGT";
+import SelectorMesAnio from "./SelectorMesAnio";
+
+const PERIODOS: { id: PeriodoMensajes; label: string }[] = [
+  { id: "mes", label: "Mes" },
+  { id: "anio", label: "Año" },
+];
 
 type UsuarioDifusion = UsuarioDestino & { rol?: string };
 
@@ -79,6 +86,8 @@ export default function Difusion({ usuarios }: Props) {
     null,
   );
   const [paso, setPaso] = useState<1 | 2>(1);
+  const [periodo, setPeriodo] = useState<PeriodoMensajes>("mes");
+  const [desfase, setDesfase] = useState(0);
 
   const usuariosElegibles = useMemo(
     () =>
@@ -194,68 +203,101 @@ export default function Difusion({ usuarios }: Props) {
   return (
     <>
       <div className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200/90">
-        <div className="flex flex-col gap-2 border-b border-green-100 bg-green-50 p-2 sm:flex-row sm:items-center md:gap-3 md:p-3 xl:gap-4 xl:px-4 xl:py-3.5">
-          <div
-            className="flex shrink-0 items-center"
-            onMouseEnter={() => setHoveredHeader("titulo")}
-            onMouseLeave={() => setHoveredHeader(null)}
-          >
-            <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-green-600 md:h-9 md:w-9 md:rounded-xl xl:h-11 xl:w-11">
+        <div className="flex flex-col gap-2 border-b border-green-100 bg-green-50 p-2 md:gap-3 md:p-3 xl:gap-4 xl:px-4 xl:py-3.5">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <div
+              className="flex shrink-0 items-center"
+              onMouseEnter={() => setHoveredHeader("titulo")}
+              onMouseLeave={() => setHoveredHeader(null)}
+            >
+              <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-green-600 md:h-9 md:w-9 md:rounded-xl xl:h-11 xl:w-11">
+                <MorphIcon
+                  icon={hoveredHeader === "titulo" ? Radio : Megaphone}
+                  size={14}
+                  strokeWidth={2.25}
+                  spring="snappy"
+                  className="shrink-0 text-white"
+                  aria-hidden
+                />
+              </span>
+            </div>
+            <div className="relative min-w-0 flex-1">
+              <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 md:left-3">
+                <MorphIcon
+                  icon={searchFocused || searchTerm ? ScanSearch : Search}
+                  size={14}
+                  strokeWidth={2.25}
+                  spring="snappy"
+                  className="shrink-0"
+                  aria-hidden
+                />
+              </span>
+              <input
+                type="search"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                onFocus={() => setSearchFocused(true)}
+                onBlur={() => setSearchFocused(false)}
+                placeholder="Buscar por título, mensaje o destinatario"
+                className="h-8 w-full rounded-lg border border-green-200 bg-white pl-8 pr-2.5 text-xs font-medium text-slate-800 outline-none transition focus:border-green-500 focus:ring-2 focus:ring-green-500/20 md:h-11 md:rounded-xl md:pl-10 md:pr-3 xl:h-12 xl:text-xl"
+              />
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setPaso(1);
+                setAbierto(true);
+              }}
+              onMouseEnter={() => setHoveredHeader("nuevo")}
+              onMouseLeave={() => setHoveredHeader(null)}
+              className="inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-green-600 px-3 text-xs font-bold text-white shadow-md shadow-green-500/25 transition-all hover:bg-green-700 hover:shadow-lg md:h-11 md:gap-2 md:rounded-xl md:px-4 xl:h-12 xl:text-xl"
+            >
               <MorphIcon
-                icon={hoveredHeader === "titulo" ? Radio : Megaphone}
-                size={14}
+                icon={hoveredHeader === "nuevo" ? Radio : Megaphone}
+                size={18}
                 strokeWidth={2.25}
                 spring="snappy"
                 className="shrink-0 text-white"
                 aria-hidden
               />
-            </span>
+              Nueva Difusión
+            </button>
           </div>
-          <div className="relative min-w-0 flex-1">
-            <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 md:left-3">
-              <MorphIcon
-                icon={searchFocused || searchTerm ? ScanSearch : Search}
-                size={14}
-                strokeWidth={2.25}
-                spring="snappy"
-                className="shrink-0"
-                aria-hidden
-              />
-            </span>
-            <input
-              type="search"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              onFocus={() => setSearchFocused(true)}
-              onBlur={() => setSearchFocused(false)}
-              placeholder="Buscar por título, mensaje o destinatario"
-              className="h-8 w-full rounded-lg border border-green-200 bg-white pl-8 pr-2.5 text-xs font-medium text-slate-800 outline-none transition focus:border-green-500 focus:ring-2 focus:ring-green-500/20 md:h-11 md:rounded-xl md:pl-10 md:pr-3 xl:h-12 xl:text-xl"
+          <div className="flex w-full flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="grid w-full grid-cols-2 gap-1 rounded-lg bg-white p-0.5 ring-1 ring-green-200 sm:w-auto sm:min-w-[10rem]">
+              {PERIODOS.map((p) => {
+                const activo = periodo === p.id;
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => {
+                      setPeriodo(p.id);
+                      setDesfase(0);
+                    }}
+                    className={`h-7 rounded-md px-1.5 text-[10px] font-bold transition-colors md:h-8 md:text-xs ${
+                      activo
+                        ? "bg-green-600 text-white shadow-sm"
+                        : "text-green-800 hover:bg-green-50"
+                    }`}
+                  >
+                    {p.label}
+                  </button>
+                );
+              })}
+            </div>
+            <SelectorMesAnio
+              periodo={periodo}
+              desfase={desfase}
+              onChange={setDesfase}
             />
           </div>
-          <button
-            type="button"
-            onClick={() => {
-              setPaso(1);
-              setAbierto(true);
-            }}
-            onMouseEnter={() => setHoveredHeader("nuevo")}
-            onMouseLeave={() => setHoveredHeader(null)}
-            className="inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-green-600 px-3 text-xs font-bold text-white shadow-md shadow-green-500/25 transition-all hover:bg-green-700 hover:shadow-lg md:h-11 md:gap-2 md:rounded-xl md:px-4 xl:h-12 xl:text-xl"
-          >
-            <MorphIcon
-              icon={hoveredHeader === "nuevo" ? Radio : Megaphone}
-              size={18}
-              strokeWidth={2.25}
-              spring="snappy"
-              className="shrink-0 text-white"
-              aria-hidden
-            />
-            Nueva Difusión
-          </button>
         </div>
         <MensajesEnviados
           usuarios={usuarios}
           searchTerm={searchTerm}
+          periodo={periodo}
+          desfase={desfase}
           embedded
         />
       </div>

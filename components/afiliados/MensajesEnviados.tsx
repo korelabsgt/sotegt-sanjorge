@@ -1,12 +1,14 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Dialog, DialogPanel } from "@headlessui/react";
 import { MorphIcon } from "morphicons/react";
 import {
   Calendar,
   CalendarClock,
+  ChevronLeft,
+  ChevronRight,
   Eye,
   EyeOff,
   Megaphone,
@@ -24,9 +26,10 @@ import {
   type MensajeHistorial,
   type UsuarioDestino,
 } from "@/components/dashboard/actions/mensajes";
-import { formatearFechaHoraMensaje } from "@/utils/formatoFechaGT";
+import { mensajeEnPeriodo, type PeriodoMensajes } from "@/utils/formatoFechaGT";
 import { stripHtml } from "@/lib/mensaje-html";
 import MensajeHtml from "./MensajeHtml";
+import FechaHoraMensaje from "./FechaHoraMensaje";
 
 type HoverDetalle =
   | "cerrar"
@@ -40,6 +43,8 @@ type Props = {
   usuarios: UsuarioDestino[];
   searchTerm: string;
   embedded?: boolean;
+  periodo?: PeriodoMensajes;
+  desfase?: number;
 };
 
 function nombreUsuario(usuarios: UsuarioDestino[], uid: string): string {
@@ -86,6 +91,8 @@ export default function MensajesEnviados({
   usuarios,
   searchTerm,
   embedded = false,
+  periodo = "mes",
+  desfase = 0,
 }: Props) {
   const [seleccionado, setSeleccionado] = useState<MensajeHistorial | null>(
     null,
@@ -93,6 +100,8 @@ export default function MensajesEnviados({
   const [busquedaLecturas, setBusquedaLecturas] = useState("");
   const [hover, setHover] = useState<HoverDetalle>(null);
   const [searchFocus, setSearchFocus] = useState(false);
+  const [itemsPerPage, setItemsPerPage] = useState<number | "all">(15);
+  const [currentPage, setCurrentPage] = useState(1);
 
   const { data: historial = [], isPending } = useQuery({
     queryKey: ["historial-mensajes"],
@@ -100,9 +109,26 @@ export default function MensajesEnviados({
   });
 
   const filtrados = useMemo(
-    () => historial.filter((m) => coincideBusqueda(m, searchTerm, usuarios)),
-    [historial, searchTerm, usuarios],
+    () =>
+      historial.filter(
+        (m) =>
+          coincideBusqueda(m, searchTerm, usuarios) &&
+          mensajeEnPeriodo(m.created_at, periodo, desfase),
+      ),
+    [historial, searchTerm, usuarios, periodo, desfase],
   );
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm, periodo, desfase, itemsPerPage]);
+
+  const porPagina = itemsPerPage === "all" ? filtrados.length : itemsPerPage;
+  const totalPages = Math.max(1, Math.ceil(filtrados.length / (porPagina || 1)));
+  const pagina = Math.min(currentPage, totalPages);
+  const paginados =
+    itemsPerPage === "all"
+      ? filtrados
+      : filtrados.slice((pagina - 1) * porPagina, pagina * porPagina);
 
   const filas = seleccionado ? filasLectura(seleccionado) : [];
   const vistasDetalle = filas.filter((f) => f.lectura).length;
@@ -173,9 +199,9 @@ export default function MensajesEnviados({
             : "rounded-2xl border border-dashed border-slate-200 px-6 py-12 text-center text-sm font-semibold text-slate-400"
         }
       >
-        {searchTerm.trim()
-          ? "Sin coincidencias."
-          : "No hay mensajes enviados."}
+        {historial.length === 0
+          ? "No hay mensajes enviados."
+          : "Sin coincidencias."}
       </div>
     );
   }
@@ -202,7 +228,7 @@ export default function MensajesEnviados({
               </tr>
             </thead>
             <tbody>
-              {filtrados.map((m) => {
+              {paginados.map((m) => {
                 const vistas = m.sis_mensajes_lecturas?.length ?? 0;
                 return (
                   <tr
@@ -225,7 +251,7 @@ export default function MensajesEnviados({
                       </span>
                     </td>
                     <td className="whitespace-nowrap px-4 py-3.5 text-xs font-semibold text-slate-500">
-                      {formatearFechaHoraMensaje(m.created_at)}
+                      <FechaHoraMensaje fecha={m.created_at} />
                     </td>
                     <td className="max-w-[180px] truncate px-4 py-3.5 text-sm font-bold text-slate-900">
                       {stripHtml(m.titulo ?? "") || "Sin título"}
@@ -256,6 +282,58 @@ export default function MensajesEnviados({
               })}
             </tbody>
           </table>
+        </div>
+        <div className="flex flex-col items-center justify-center gap-3 px-3 py-3 md:flex-row md:gap-6">
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+              disabled={pagina === 1 || itemsPerPage === "all"}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-green-200 text-green-700 disabled:opacity-40"
+              aria-label="Página anterior"
+            >
+              <MorphIcon
+                icon={ChevronLeft}
+                size={16}
+                strokeWidth={2.25}
+                spring="snappy"
+                className="shrink-0"
+                aria-hidden
+              />
+            </button>
+            <span className="min-w-[4.5rem] text-center text-xs font-black text-slate-800">
+              {pagina} / {totalPages}
+            </span>
+            <button
+              type="button"
+              onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+              disabled={pagina === totalPages || itemsPerPage === "all"}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-green-200 text-green-700 disabled:opacity-40"
+              aria-label="Página siguiente"
+            >
+              <MorphIcon
+                icon={ChevronRight}
+                size={16}
+                strokeWidth={2.25}
+                spring="snappy"
+                className="shrink-0"
+                aria-hidden
+              />
+            </button>
+          </div>
+          <select
+            value={itemsPerPage}
+            onChange={(e) => {
+              const v = e.target.value;
+              setItemsPerPage(v === "all" ? "all" : Number(v));
+            }}
+            className="h-8 rounded-lg border border-green-200 bg-white px-2 text-xs font-black uppercase text-green-700 outline-none"
+          >
+            <option value={15}>15</option>
+            <option value={30}>30</option>
+            <option value={45}>45</option>
+            <option value="all">Todos</option>
+          </select>
         </div>
       </div>
 
@@ -332,7 +410,7 @@ export default function MensajesEnviados({
                           className="shrink-0 text-green-600"
                           aria-hidden
                         />
-                        {formatearFechaHoraMensaje(seleccionado.created_at)}
+                        <FechaHoraMensaje fecha={seleccionado.created_at} />
                       </p>
                     </div>
                     <div className="grid grid-cols-2 gap-2.5 xl:gap-3">
@@ -478,9 +556,11 @@ export default function MensajesEnviados({
                                   )}
                                 </td>
                                 <td className="whitespace-nowrap px-3 py-2.5 text-xs font-semibold text-slate-500 xl:px-4 xl:py-3 xl:text-xl">
-                                  {lectura
-                                    ? formatearFechaHoraMensaje(lectura.leido_en)
-                                    : "—"}
+                                  {lectura ? (
+                                    <FechaHoraMensaje fecha={lectura.leido_en} />
+                                  ) : (
+                                    "—"
+                                  )}
                                 </td>
                               </tr>
                             ))}

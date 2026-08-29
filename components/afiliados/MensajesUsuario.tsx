@@ -10,9 +10,9 @@ import {
   type MensajeUsuario,
 } from "@/components/dashboard/actions/mensajes";
 import { TEMA_MENSAJES } from "./temaPestana";
-import { formatearFechaHoraMensaje } from "@/utils/formatoFechaGT";
 import useUserData from "@/hooks/sesion/useUserData";
 import MensajeHtml from "./MensajeHtml";
+import FechaHoraMensaje from "./FechaHoraMensaje";
 
 type Props = {
   userId: string;
@@ -127,11 +127,11 @@ export default function MensajesUsuario({ userId }: Props) {
               </h4>
               <div className="text-[10px] text-right shrink-0">
                 <p className="text-gray-400">
-                  Entregado: {formatearFechaHoraMensaje(m.created_at)}
+                  Entregado: <FechaHoraMensaje fecha={m.created_at} />
                 </p>
                 {m.leido && m.leido_en ? (
                   <p className={tema.btnText}>
-                    Leído: {formatearFechaHoraMensaje(m.leido_en)}
+                    Leído: <FechaHoraMensaje fecha={m.leido_en} />
                   </p>
                 ) : null}
               </div>

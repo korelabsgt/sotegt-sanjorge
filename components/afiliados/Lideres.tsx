@@ -388,11 +388,11 @@ export default function Lideres({
               <div className="flex flex-wrap items-end justify-end gap-x-3 gap-y-1">
                 <div className="flex items-baseline gap-1.5">
                   <span
-                    className={`text-base font-black tabular-nums leading-none md:text-3xl ${tierMeta.numero}`}
+                    className={`text-base font-black tabular-nums leading-none xl:text-3xl ${tierMeta.numero}`}
                   >
                     {totalAfiliadosGeneral.toLocaleString()}
                   </span>
-                  <span className="text-xs font-bold text-slate-400 md:text-base">
+                  <span className="text-xs font-bold text-slate-400 xl:text-base">
                     / {OBJETIVO_GENERAL.toLocaleString()}
                   </span>
                 </div>

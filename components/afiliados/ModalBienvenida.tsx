@@ -10,11 +10,9 @@ import {
   marcarLeidoAction,
   obtenerMensajesUsuarioAction,
 } from "@/components/dashboard/actions/mensajes";
-import {
-  formatearFechaHoraMensaje,
-  formatearFechaHoraMensajeLargo,
-} from "@/utils/formatoFechaGT";
+import { formatearFechaHoraMensajeLargo } from "@/utils/formatoFechaGT";
 import MensajeHtml from "./MensajeHtml";
+import FechaHoraMensaje from "./FechaHoraMensaje";
 
 type Props = {
   userId: string;
@@ -89,7 +87,7 @@ export default function ModalBienvenida({ userId }: Props) {
                   />
                 </h3>
                 <p className="mt-1 text-xs font-medium text-slate-500">
-                  {formatearFechaHoraMensaje(actual.created_at)}
+                  <FechaHoraMensaje fecha={actual.created_at} />
                 </p>
               </div>
               {pendientes.length > 1 ? (
