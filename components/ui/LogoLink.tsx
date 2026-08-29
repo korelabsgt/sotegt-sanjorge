@@ -10,7 +10,7 @@ export default function LogoLink() {
   return (
     <div className="flex justify-start items-start ml-2.5">
       <motion.div
-        className="cursor-pointer flex flex-row items-center gap-1 md:gap-3"
+        className="cursor-pointer flex flex-row items-center gap-2.5 md:gap-3"
         onClick={() => router.push("/protected")}
         initial={{ opacity: 0, scale: 0.8 }}
         animate={{ opacity: 1, scale: 1 }}
@@ -40,6 +40,7 @@ export default function LogoLink() {
             delay: 0.4, 
             ease: [0.16, 1, 0.3, 1] 
           }}
+          className="pl-2 md:pl-0"
         >
           <h1
             className="font-serif text-sm md:text-2xl font-bold leading-tight text-left mt-5 bg-gradient-to-r from-blue-800 via-blue-400 to-blue-800 bg-[length:200%_auto] text-transparent bg-clip-text animate-text-shine"

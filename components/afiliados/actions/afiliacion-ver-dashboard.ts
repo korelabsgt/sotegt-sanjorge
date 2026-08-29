@@ -17,11 +17,10 @@ export async function loadAfiliacionVerDashboardAction(): Promise<AfiliacionVerD
     return null;
   }
 
-  const arrAdmins = ["ADMINISTRADOR", "SUPER", "ADMIN"] as const;
   const esCualquierAdmin =
     session.rol === "SUPER" || session.rol === "ADMINISTRADOR" || session.rol === "ADMIN";
 
-  const rolFiltro = esCualquierAdmin ? (["LIDER", ...arrAdmins] as string[]) : ["LIDER"];
+  const rolFiltro = esCualquierAdmin ? undefined : ["LIDER"];
 
   const [todosUsuariosData, lugaresData] = await Promise.all([
     listarUsuariosAction(rolFiltro),

@@ -8,10 +8,13 @@ import EstadisticasTabs from "./estadisticas/EstadisticasTabs";
 import TextoAnimado from "@/components/ui/Typeanimation";
 import Image from "next/image";
 import { Dialog, TransitionChild, DialogPanel } from "@headlessui/react";
-import { Users, BarChart3, X, UserPlus, Search, Loader2, Heart } from "lucide-react";
+import { UserPlus, Search, Loader2 } from "lucide-react";
+import { MorphIcon } from "morphicons/react";
+import { Users, BarChart3, Mail, MailOpen } from "lucide";
 import { useQuery } from "@tanstack/react-query";
 import { obtenerAfiliadosAction } from "./actions/afiliados";
 import { obtenerConfiguracionAction } from "../dashboard/actions/configuracion";
+import MensajesUsuario from "./MensajesUsuario";
 
 interface Props {
   isOpen: boolean;
@@ -23,7 +26,7 @@ interface Props {
   rolUsuarioSesion: string;
 }
 
-type Vista = "miembros" | "estadisticas";
+type Vista = "miembros" | "estadisticas" | "mensajes";
 
 export default function Celula({
   isOpen,
@@ -96,8 +99,9 @@ export default function Celula({
       : afiliadosDelLider;
 
   const TABS = [
-    { id: "miembros", label: "Miembros", icon: Users },
-    { id: "estadisticas", label: "Estadísticas", icon: BarChart3 },
+    { id: "miembros" as const, label: "Miembros", icon: Users, iconHover: Users },
+    { id: "estadisticas" as const, label: "Estadísticas", icon: BarChart3, iconHover: BarChart3 },
+    { id: "mensajes" as const, label: "Mensajes", icon: Mail, iconHover: MailOpen },
   ];
 
   return (
@@ -148,28 +152,44 @@ export default function Celula({
               </div>
 
               <div className="px-2 py-2 border-b bg-gray-50 flex justify-center">
-                <div className="flex bg-gray-200 p-1 rounded-lg gap-1 w-full max-w-md">
-                  {TABS.map((tab) => (
+                <div className="flex bg-gray-200 p-1 rounded-lg gap-1 w-full max-w-lg">
+                  {TABS.map((tab) => {
+                    const activo = vistaActual === tab.id;
+                    return (
                     <button
                       key={tab.id}
-                      onClick={() => setVistaActual(tab.id as Vista)}
+                      onClick={() => setVistaActual(tab.id)}
                       className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-md text-[10px] font-bold transition-all ${
-                        vistaActual === tab.id
-                          ? "bg-white text-blue-600 shadow-sm"
+                        activo
+                          ? tab.id === "mensajes"
+                            ? "bg-white text-green-600 shadow-sm"
+                            : "bg-white text-blue-600 shadow-sm"
                           : "text-gray-500 hover:bg-gray-300"
                       }`}
                     >
-                      <tab.icon className="w-4 h-4" />
+                      <MorphIcon
+                        from={tab.icon}
+                        to={tab.iconHover}
+                        progress={activo ? 1 : 0}
+                        size={16}
+                        strokeWidth={2.25}
+                        spring="snappy"
+                        className="h-4 w-4 shrink-0 text-current"
+                        aria-hidden
+                      />
                       {tab.label}
                     </button>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
 
               {/* CONTENIDO */}
               <div className="flex-1 overflow-y-auto px-2">
                 <div className="w-full">
-                  {isLoading ? (
+                  {vistaActual === "mensajes" ? (
+                    <MensajesUsuario userId={lider.id} />
+                  ) : isLoading ? (
                     <div className="flex flex-col items-center justify-center h-64 gap-4">
                       <Loader2 className="w-12 h-12 animate-spin text-blue-600" />
                       <p className="text-sm font-bold text-gray-500 uppercase">Consultando Miembros de Célula...</p>

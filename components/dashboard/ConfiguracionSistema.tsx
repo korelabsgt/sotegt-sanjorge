@@ -17,17 +17,20 @@ import {
   type Lugar,
   type Sector,
 } from "@/components/afiliados/forms/afiliados/catalogos";
+import { BannerSkeleton } from "@/components/ui/AppShellSkeleton";
 
 interface Props {
   showMetas?: boolean;
   allowEditing?: boolean;
   onClose?: () => void;
+  variant?: "default" | "header";
 }
 
 export default function ConfiguracionSistema({ 
   showMetas = true, 
   allowEditing = true,
-  onClose
+  onClose,
+  variant = "default",
 }: Props) {
   const { rol, cargando: cargandoRol } = useUserData();
   const queryClient = useQueryClient();
@@ -181,12 +184,55 @@ export default function ConfiguracionSistema({
     }
   };
 
-  if (isLoading || cargandoRol) return <div className="h-16 w-full bg-blue-50/50 animate-pulse rounded-xl mb-2" />;
-  
-  if (!config && !canEdit) return null;
+  if (isLoading || cargandoRol) {
+    return variant === "header"
+      ? (
+        <div className="w-full animate-pulse">
+          <BannerSkeleton />
+        </div>
+      )
+      : <div className="mb-2 h-16 w-full animate-pulse rounded-xl bg-slate-200" />;
+  }
 
-  const currentConfig = config || { nombre_candidato: "", lugar: "", frase: "" };
-  const isNew = !config;
+  const currentConfig = config || {
+    nombre_candidato: "",
+    lugar: "",
+    frase: "",
+    objetivo_total: 0,
+    meta_por_lider: 0,
+  };
+
+  if (variant === "header") {
+    const lideresNecesarios =
+      currentConfig.objetivo_total > 0 && currentConfig.meta_por_lider > 0
+        ? Math.ceil(currentConfig.objetivo_total / currentConfig.meta_por_lider)
+        : 0;
+
+    return (
+      <div className="flex flex-col items-center text-center min-w-0 w-full max-w-3xl mx-auto select-none px-2 py-0.5">
+        <h1 className="text-2xl sm:text-3xl xl:text-4xl font-bold leading-tight bg-gradient-to-r from-blue-800 via-blue-400 to-blue-800 bg-[length:200%_auto] text-transparent bg-clip-text animate-text-shine w-full">
+          {currentConfig.nombre_candidato || "Sin nombre asignado"}
+        </h1>
+        {currentConfig.frase && (
+          <p className="text-base sm:text-lg text-blue-500 font-medium italic opacity-90 w-full mt-1 line-clamp-2 leading-snug">
+            &ldquo;{currentConfig.frase}&rdquo;
+          </p>
+        )}
+        <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 mt-1.5 w-full">
+          <span className="text-sm sm:text-base font-bold text-blue-400 uppercase tracking-wide">
+            {currentConfig.lugar || "Sin lugar"}
+          </span>
+          {(rol === "SUPER" || rol === "ADMINISTRADOR" || rol === "ADMIN") && lideresNecesarios > 0 && (
+            <span className="text-xs sm:text-sm font-black text-blue-900/65 uppercase tracking-tight bg-blue-50/90 px-2.5 py-0.5 rounded-full border border-blue-100 whitespace-nowrap">
+              Se requieren <span className="text-blue-600">{lideresNecesarios} líderes</span>
+            </span>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  if (!config && !canEdit) return null;
 
   return (
     <div className={`w-full mx-auto flex flex-col ${canEdit ? "h-full" : ""}`}>

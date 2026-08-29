@@ -4,7 +4,7 @@ import { useState, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { ChevronDown, Crown, Heart, User, Phone, MessageCircle, FileSpreadsheet, Loader2 } from "lucide-react";
 import { MorphIcon } from "morphicons/react";
-import { FileSpreadsheet as FileSpreadsheetIcon, TableProperties } from "lucide";
+import { FileSpreadsheet as FileSpreadsheetIcon, Download } from "lucide";
 import type { Afiliado, Lider } from "./esquemas";
 import { motion } from "framer-motion";
 import {
@@ -171,7 +171,9 @@ export default function AfiliadosGeneral({
               <Loader2 className="h-6 w-6 shrink-0 animate-spin" />
             ) : (
               <MorphIcon
-                icon={excelGeneralHovered ? TableProperties : FileSpreadsheetIcon}
+                from={FileSpreadsheetIcon}
+                to={Download}
+                progress={excelGeneralHovered ? 1 : 0}
                 size={26}
                 strokeWidth={2.25}
                 spring="snappy"
@@ -179,7 +181,7 @@ export default function AfiliadosGeneral({
                 aria-hidden
               />
             )}
-            Excel General (por célula)
+            Excel General
           </Button>
         )}
       </div>

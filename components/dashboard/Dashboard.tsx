@@ -1,17 +1,16 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-
 import VerAfiliados from "@/components/afiliados/Ver";
 import useUserData from "@/hooks/sesion/useUserData";
+import ModalBienvenida from "@/components/afiliados/ModalBienvenida";
 
 export default function Dashboard() {
-  const router = useRouter();
-  const { rol, cargando } = useUserData();
+  const { userId, cargando } = useUserData();
 
   return (
     <>
       <VerAfiliados />
+      {!cargando && userId ? <ModalBienvenida userId={userId} /> : null}
     </>
   );
 }

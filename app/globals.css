@@ -79,6 +79,22 @@
   animation: text-shine 5s linear infinite;
 }
 
+@keyframes meta-bar-flow {
+  0% {
+    background-position: 0 0;
+  }
+  100% {
+    background-position: 24px 0;
+  }
+}
+
+.meta-bar-flow {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='10' viewBox='0 0 24 10'%3E%3Cpath d='M5 1 L10 5 L5 9' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' opacity='0.55'/%3E%3Cpath d='M13 1 L18 5 L13 9' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' opacity='0.55'/%3E%3C/svg%3E");
+  background-repeat: repeat-x;
+  background-size: 24px 100%;
+  animation: meta-bar-flow 0.65s linear infinite;
+}
+
 @font-face {
   font-family: 'Blacksword';
   src: url('/fonts/Blacksword.otf') format('opentype');

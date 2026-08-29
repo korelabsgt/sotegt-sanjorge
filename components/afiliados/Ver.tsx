@@ -4,7 +4,6 @@ import { useState, useEffect, useMemo, Fragment } from "react";
 import { Button } from "@/components/ui/button";
 import { toast } from "react-toastify";
 import {
-  Search,
   X,
   BarChart3 as BarChart3Icon,
   Settings as SettingsIcon,
@@ -12,6 +11,14 @@ import {
 } from "lucide-react";
 import { MorphIcon } from "morphicons/react";
 import {
+  BarChart3,
+  PieChart,
+  Settings,
+  SlidersHorizontal,
+  UserPlus,
+  UserRoundPlus,
+  Search,
+  ScanSearch,
   Crown,
   Medal,
   Users,
@@ -20,12 +27,8 @@ import {
   ListChecks,
   Shield,
   ShieldCheck,
-  BarChart3,
-  PieChart,
-  Settings,
-  SlidersHorizontal,
-  UserPlus,
-  UserRoundPlus,
+  Mail,
+  MailOpen,
 } from "lucide";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
@@ -46,10 +49,14 @@ import {
   DialogPanel,
 } from "@headlessui/react";
 
-import { obtenerAfiliadosAction } from "./actions/afiliados";
+import { obtenerAfiliadosAction, obtenerTotalAfiliadosAction } from "./actions/afiliados";
 import { obtenerConfiguracionAction } from "@/components/dashboard/actions/configuracion";
 import { loadAfiliacionVerDashboardAction } from "./actions/afiliacion-ver-dashboard";
 import ReporteLideresClasificacion from "./reportes/ReporteLideresClasificacion";
+import Difusion from "./Difusion";
+import PanelListaPestana from "./PanelListaPestana";
+import { TEMA_MENSAJES } from "./temaPestana";
+import { useAppShellLoading } from "@/components/AppShell";
 
 type Lugar = {
   id: number;
@@ -57,7 +64,7 @@ type Lugar = {
   sector_id: number | null;
   sector_nombre: string | null;
 };
-type Tab = "Lideres" | "Afiliados" | "Padron" | "Administrativos";
+type Tab = "Lideres" | "Afiliados" | "Padron" | "Administrativos" | "Mensajes";
 
 type TabVerConfig = {
   id: Tab;
@@ -68,8 +75,6 @@ type TabVerConfig = {
   bordeActivo: string;
   inactivo: string;
 };
-
-type AccionHeader = "stats" | "config" | "nuevo";
 
 export const AFILIACION_VER_QK = ["afiliacion-ver-dashboard"] as const;
 
@@ -101,12 +106,13 @@ export default function Ver() {
   const puedeVerReportesLideres =
     rol === "ADMIN" || rol === "SUPER";
 
-  const { lideres, administrativos, lugares } = useMemo(() => {
+  const { lideres, administrativos, lugares, allUsers } = useMemo(() => {
     if (!dashboard) {
       return {
         lideres: [] as Lider[],
         administrativos: [] as Lider[],
         lugares: [] as Lugar[],
+        allUsers: [] as Lider[],
       };
     }
 
@@ -117,20 +123,21 @@ export default function Ver() {
         lideres: [] as Lider[],
         administrativos: [] as Lider[],
         lugares: [] as Lugar[],
+        allUsers: [] as Lider[],
       };
     }
 
     const arrAdmins = ["ADMINISTRADOR", "SUPER", "ADMIN"];
-    const allUsers = (
+    const allUsersList = (
       Array.isArray(todosUsuariosData)
         ? todosUsuariosData
         : (todosUsuariosData as { data?: Lider[] })?.data || []
     ) as Lider[];
 
-    const allLideres = allUsers.filter((u) => u.rol === "LIDER");
+    const allLideres = allUsersList.filter((u) => u.rol === "LIDER");
     const rolesVisibles =
       rolVal === "SUPER" ? arrAdmins : ["ADMIN", "ADMINISTRADOR"];
-    const allAdmins = allUsers.filter((u) => rolesVisibles.includes(u.rol));
+    const allAdmins = allUsersList.filter((u) => rolesVisibles.includes(u.rol));
 
     let lideresOrdered: Lider[];
     if (rolVal === "LIDER" && session.id) {
@@ -151,6 +158,7 @@ export default function Ver() {
       lideres: lideresOrdered,
       administrativos: allAdmins,
       lugares: lugaresNorm,
+      allUsers: allUsersList,
     };
   }, [dashboard]);
 
@@ -177,8 +185,13 @@ export default function Ver() {
 
   const [isFirstMemberAddition, setIsFirstMemberAddition] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
+  const [hoveredToolbar, setHoveredToolbar] = useState<
+    "stats" | "config" | "nuevo" | null
+  >(null);
+  const [hoveredTitle, setHoveredTitle] = useState(false);
+  const [searchFocused, setSearchFocused] = useState(false);
   const [hoveredTab, setHoveredTab] = useState<Tab | null>(null);
-  const [hoveredAction, setHoveredAction] = useState<AccionHeader | null>(null);
+  const [busquedaMensajes, setBusquedaMensajes] = useState("");
 
   const { data: afiliados = [], isPending: isLoadingAfiliados } = useQuery({
     queryKey: ["afiliados-gl"],
@@ -192,12 +205,24 @@ export default function Ver() {
     refetchOnMount: false,
   });
 
-  const { data: configSis } = useQuery({
+  const { data: configSis, isPending: configPending } = useQuery({
     queryKey: ["config_sistema"],
     queryFn: () => obtenerConfiguracionAction(),
     staleTime: 5 * 60_000,
     refetchOnMount: false,
   });
+
+  const { isPending: totalAfiliadosPending } = useQuery({
+    queryKey: ["total_afiliados"],
+    queryFn: () => obtenerTotalAfiliadosAction(),
+    staleTime: 60_000,
+    refetchOnMount: false,
+  });
+
+  const isInitialLoading =
+    dashboardPending || configPending || totalAfiliadosPending;
+
+  useAppShellLoading(isInitialLoading);
 
   const padronHabilitado = configSis?.padron === true;
 
@@ -242,6 +267,15 @@ export default function Ver() {
       activo: "text-blue-700 bg-blue-50/90",
       bordeActivo: "border-blue-600",
       inactivo: "hover:text-blue-700 hover:bg-blue-50/50",
+    });
+    base.push({
+      id: "Mensajes",
+      label: "Mensajes",
+      icon: Mail,
+      iconHover: MailOpen,
+      activo: "text-green-600 bg-green-50/90",
+      bordeActivo: "border-green-500",
+      inactivo: "hover:text-green-600 hover:bg-green-50/50",
     });
     return base;
   }, [esAdminOSuper, padronHabilitado]);
@@ -345,104 +379,136 @@ export default function Ver() {
     }
   };
 
+  if (isInitialLoading) {
+    return null;
+  }
+
   return (
     <>
-      <div className="px-2 md:px-6">
-        <ConfiguracionSistema showMetas={false} allowEditing={false} />
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-4 gap-4">
-          <div className="flex items-center gap-4 w-full md:w-auto">
-            <h1 className="text-2xl font-bold text-black md:text-3xl whitespace-nowrap flex items-center gap-2">
-              Gestión de Datos{" "}
-              <BarChart3Icon className="w-6 h-6 md:w-8 md:h-8 text-blue-600" />
-            </h1>
-          </div>
-          <div className="relative w-full md:w-96">
-            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-              <Search className="h-5 w-5 text-gray-400" />
+      <div className="px-2 md:px-6 flex flex-col">
+        <div className="mb-6 space-y-3 border-b border-slate-100 pb-5">
+          <div className="flex flex-col gap-3 pt-1.5 lg:flex-row lg:items-center lg:justify-between">
+            <div className="flex w-full items-center justify-center gap-3 lg:w-auto lg:justify-start">
+              <div
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#06c] via-blue-500 to-blue-400 shadow-md shadow-blue-500/25 ring-2 ring-white"
+                onPointerEnter={() => setHoveredTitle(true)}
+                onPointerLeave={() => setHoveredTitle(false)}
+              >
+                <MorphIcon
+                  icon={hoveredTitle ? PieChart : BarChart3}
+                  size={22}
+                  strokeWidth={2.25}
+                  spring="snappy"
+                  className="shrink-0 text-white"
+                  aria-hidden
+                />
+              </div>
+              <div className="min-w-0 text-center lg:text-left">
+                <h1 className="text-lg font-black tracking-tight text-slate-900 md:text-xl">
+                  Gestión de Datos
+                </h1>
+                <p className="text-xs font-medium text-slate-500">
+                  Afiliados, células y reportes
+                </p>
+              </div>
             </div>
-            <input
-              type="text"
-              placeholder="Buscar por nombre"
-              className="pl-10 pr-4 py-2 border border-gray-300 rounded-md w-full focus:outline-none focus:ring-2 focus:ring-blue-500"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-            />
-          </div>
-          <div className="flex flex-col md:flex-row items-stretch md:items-center justify-end gap-2 w-full md:w-auto">
+
             <div
-              className={`grid w-full gap-2 md:flex md:w-auto md:gap-2 ${esAdminOSuper ? "grid-cols-2" : "grid-cols-1"}`}
+              className={`grid gap-1.5 rounded-2xl bg-slate-100/95 p-1.5 shadow-sm ring-1 ring-slate-200/90 sm:inline-flex sm:flex-wrap ${esAdminOSuper ? "grid-cols-2" : "grid-cols-1"}`}
             >
-              <Button
+              <button
                 type="button"
                 onClick={() => {
                   queryClient.invalidateQueries({ queryKey: ["afiliados-gl"] });
                   setIsEstadisticasOpen(true);
                 }}
-                variant="outline"
-                onPointerEnter={() => setHoveredAction("stats")}
-                onPointerLeave={() => setHoveredAction(null)}
-                className="h-auto min-h-10 w-full flex-col gap-1 rounded-xl border-blue-200 bg-white px-2 py-2.5 text-xs font-bold leading-tight text-[#06c] shadow-sm transition-all hover:border-blue-400 hover:bg-blue-50/80 hover:shadow-md md:w-auto md:flex-row md:gap-2 md:px-4 md:text-base"
+                onPointerEnter={() => setHoveredToolbar("stats")}
+                onPointerLeave={() => setHoveredToolbar(null)}
+                className="flex h-10 items-center justify-center gap-2 rounded-xl bg-white px-3 text-sm font-bold text-[#06c] shadow-sm transition-all hover:bg-blue-50 hover:shadow-md sm:px-4"
               >
                 <MorphIcon
-                  icon={hoveredAction === "stats" ? PieChart : BarChart3}
-                  size={22}
+                  icon={hoveredToolbar === "stats" ? PieChart : BarChart3}
+                  size={18}
                   strokeWidth={2.25}
-                  spring="bouncy"
+                  spring="snappy"
                   className="shrink-0 text-current"
                   aria-hidden
                 />
-                <span className="text-center whitespace-normal">Estadísticas Generales</span>
-              </Button>
+                <span className="truncate">Estadísticas</span>
+              </button>
               {esAdminOSuper && (
-                <Button
-                  type="button"
-                  onClick={() => setIsConfigOpen(true)}
-                  variant="outline"
-                  onPointerEnter={() => setHoveredAction("config")}
-                  onPointerLeave={() => setHoveredAction(null)}
-                  className="h-auto min-h-10 w-full flex-col gap-1 rounded-xl border-blue-200 bg-white px-2 py-2.5 text-xs font-bold leading-tight text-[#06c] shadow-sm transition-all hover:border-blue-400 hover:bg-blue-50/80 hover:shadow-md md:w-auto md:flex-row md:gap-2 md:px-4 md:text-base"
-                >
-                  <MorphIcon
-                    icon={
-                      hoveredAction === "config"
-                        ? SlidersHorizontal
-                        : Settings
-                    }
-                    size={22}
-                    strokeWidth={2.25}
-                    spring="bouncy"
-                    className="shrink-0 text-current"
-                    aria-hidden
-                  />
-                  <span className="text-center whitespace-normal">Configuraciones</span>
-                </Button>
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setIsConfigOpen(true)}
+                    onPointerEnter={() => setHoveredToolbar("config")}
+                    onPointerLeave={() => setHoveredToolbar(null)}
+                    className="flex h-10 items-center justify-center gap-2 rounded-xl bg-white px-3 text-sm font-bold text-[#06c] shadow-sm transition-all hover:bg-blue-50 hover:shadow-md sm:px-4"
+                  >
+                    <MorphIcon
+                      icon={
+                        hoveredToolbar === "config"
+                          ? SlidersHorizontal
+                          : Settings
+                      }
+                      size={18}
+                      strokeWidth={2.25}
+                      spring="snappy"
+                      className="shrink-0 text-current"
+                      aria-hidden
+                    />
+                    <span className="truncate">Configuración</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleOpenCreateLiderModal}
+                    onPointerEnter={() => setHoveredToolbar("nuevo")}
+                    onPointerLeave={() => setHoveredToolbar(null)}
+                    className="col-span-2 flex h-10 items-center justify-center gap-2 rounded-xl bg-[#06c] px-3 text-sm font-bold text-white shadow-md shadow-blue-500/25 transition-all hover:bg-[#0056b3] hover:shadow-lg sm:col-span-1 sm:px-4"
+                  >
+                    <MorphIcon
+                      icon={
+                        hoveredToolbar === "nuevo" ? UserRoundPlus : UserPlus
+                      }
+                      size={18}
+                      strokeWidth={2.25}
+                      spring="snappy"
+                      className="shrink-0 text-current"
+                      aria-hidden
+                    />
+                    <span className="truncate">Nuevo Líder</span>
+                  </button>
+                </>
               )}
             </div>
-            {esAdminOSuper && (
-              <Button
-                type="button"
-                onClick={handleOpenCreateLiderModal}
-                onPointerEnter={() => setHoveredAction("nuevo")}
-                onPointerLeave={() => setHoveredAction(null)}
-                className="gap-2 w-full md:w-auto rounded-xl bg-[#06c] px-4 py-2.5 text-sm md:text-base font-bold text-white shadow-md transition-all hover:bg-[#0056b3] hover:shadow-lg"
-              >
+          </div>
+
+          <div className="rounded-2xl bg-slate-100/95 p-1.5 shadow-sm ring-1 ring-slate-200/90">
+            <div className="relative">
+              <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5">
                 <MorphIcon
-                  icon={
-                    hoveredAction === "nuevo" ? UserRoundPlus : UserPlus
-                  }
-                  size={22}
+                  icon={searchFocused || searchTerm ? ScanSearch : Search}
+                  size={18}
                   strokeWidth={2.25}
-                  spring="bouncy"
-                  className="shrink-0 text-current"
+                  spring="snappy"
+                  className="shrink-0 text-slate-400"
                   aria-hidden
                 />
-                Nuevo Líder
-              </Button>
-            )}
+              </div>
+              <input
+                type="text"
+                placeholder="Buscar por nombre o DPI…"
+                className="h-11 w-full rounded-xl border-0 bg-white pl-10 pr-4 text-sm text-[#06c] shadow-sm outline-none ring-0 transition-all placeholder:text-slate-400 focus:ring-2 focus:ring-blue-200 md:text-base"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                onFocus={() => setSearchFocused(true)}
+                onBlur={() => setSearchFocused(false)}
+              />
+            </div>
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-2 mb-6 md:flex md:border-b md:border-slate-200 md:overflow-x-auto md:no-scrollbar md:whitespace-nowrap md:gap-0.5">
+        <div className="grid grid-cols-2 gap-2.5 mb-6 md:flex md:border-b md:border-slate-200 md:overflow-x-auto md:no-scrollbar md:whitespace-nowrap md:gap-0.5">
           {tabsVer.map((tab) => {
             const activo = activeTab === tab.id;
             const hovered = hoveredTab === tab.id;
@@ -451,11 +517,11 @@ export default function Ver() {
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
-                onMouseEnter={() => setHoveredTab(tab.id)}
-                onMouseLeave={() => setHoveredTab(null)}
+                onPointerEnter={() => setHoveredTab(tab.id)}
+                onPointerLeave={() => setHoveredTab(null)}
                 onFocus={() => setHoveredTab(tab.id)}
                 onBlur={() => setHoveredTab(null)}
-                className={`flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-lg text-xs font-bold uppercase tracking-wide transition-all w-full text-center leading-tight md:gap-2 md:flex-1 md:min-w-0 md:px-4 md:rounded-t-lg md:text-base border-b-4 md:-mb-px whitespace-normal md:whitespace-nowrap ${
+                className={`flex items-center justify-center gap-2 py-3.5 px-3 rounded-lg text-sm font-bold uppercase tracking-wide transition-all w-full text-center leading-snug md:gap-2 md:flex-1 md:min-w-0 md:px-4 md:py-2.5 md:rounded-t-lg md:text-base border-b-4 md:-mb-px whitespace-normal md:whitespace-nowrap ${
                   activo
                     ? `${tab.activo} ${tab.bordeActivo}`
                     : `text-slate-400 border-transparent ${tab.inactivo}`
@@ -466,7 +532,7 @@ export default function Ver() {
                   size={20}
                   strokeWidth={2.25}
                   spring="snappy"
-                  className="shrink-0"
+                  className="shrink-0 text-current"
                   aria-hidden
                 />
                 <span>{tab.label}</span>
@@ -484,7 +550,7 @@ export default function Ver() {
             onDataChange={refreshAfterDeletion}
             searchTerm={searchTerm}
             idUsuarioSesion={userId}
-            isLoading={dashboardPending}
+            isLoading={false}
           />
         )}
         {activeTab === "Afiliados" && (
@@ -523,12 +589,23 @@ export default function Ver() {
               onDataChange={refreshAfterDeletion}
               searchTerm={searchTerm}
               idUsuarioSesion={userId}
-              isLoading={dashboardPending}
+              isLoading={false}
               hideMeta
               showRole={true}
             />
           </>
         )}
+        {esAdminOSuper && activeTab === "Mensajes" && (
+          <PanelListaPestana
+            tema={TEMA_MENSAJES}
+            placeholder="Buscar por nombre"
+            value={busquedaMensajes}
+            onChange={setBusquedaMensajes}
+          >
+            <Difusion usuarios={allUsers} searchTerm={busquedaMensajes} />
+          </PanelListaPestana>
+        )}
+
       </div>
 
       <Transition show={isEstadisticasOpen} as={Fragment}>

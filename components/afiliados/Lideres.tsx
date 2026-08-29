@@ -16,7 +16,7 @@ import {
   Heart,
 } from "lucide-react";
 import { MorphIcon } from "morphicons/react";
-import { EllipsisVertical, GripVertical } from "lucide";
+import { EllipsisVertical, GripVertical, Target, Crosshair } from "lucide";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -26,7 +26,6 @@ import {
 import { motion, AnimatePresence } from "framer-motion";
 import { eliminar } from "./acciones";
 import {
-  obtenerConteoPadronAction,
   obtenerTotalAfiliadosAction,
 } from "./actions/afiliados";
 import Swal from "sweetalert2";
@@ -41,6 +40,60 @@ export interface Lider {
   conteoAfiliados?: number;
   conteoTitulares?: number;
   conteoFamiliares?: number;
+}
+
+type MetaProgresoTier = {
+  fill: string;
+  badge: string;
+  numero: string;
+  icon: string;
+  iconShadow: string;
+};
+
+function tierMetaProgreso(pct: number, total: number): MetaProgresoTier {
+  if (total <= 0 || pct <= 0) {
+    return {
+      fill: "bg-gradient-to-r from-slate-400 to-slate-500",
+      badge: "bg-slate-100 text-slate-600 ring-slate-200",
+      numero: "text-slate-500",
+      icon: "bg-gradient-to-br from-slate-500 via-slate-400 to-slate-500",
+      iconShadow: "shadow-slate-500/25",
+    };
+  }
+  if (pct <= 25) {
+    return {
+      fill: "bg-gradient-to-r from-blue-700 via-blue-600 to-blue-500",
+      badge: "bg-blue-50 text-blue-700 ring-blue-100",
+      numero: "text-blue-600",
+      icon: "bg-gradient-to-br from-blue-700 via-blue-600 to-blue-500",
+      iconShadow: "shadow-blue-500/25",
+    };
+  }
+  if (pct <= 50) {
+    return {
+      fill: "bg-gradient-to-r from-amber-600 via-yellow-500 to-amber-400",
+      badge: "bg-amber-50 text-amber-800 ring-amber-100",
+      numero: "text-amber-600",
+      icon: "bg-gradient-to-br from-amber-600 via-yellow-500 to-amber-400",
+      iconShadow: "shadow-amber-500/25",
+    };
+  }
+  if (pct < 100) {
+    return {
+      fill: "bg-gradient-to-r from-purple-700 via-purple-600 to-violet-500",
+      badge: "bg-purple-50 text-purple-700 ring-purple-100",
+      numero: "text-purple-600",
+      icon: "bg-gradient-to-br from-purple-700 via-purple-600 to-violet-500",
+      iconShadow: "shadow-purple-500/25",
+    };
+  }
+  return {
+    fill: "bg-gradient-to-r from-green-600 via-emerald-500 to-green-400",
+    badge: "bg-green-50 text-green-700 ring-green-100",
+    numero: "text-green-600",
+    icon: "bg-gradient-to-br from-green-600 via-emerald-500 to-green-400",
+    iconShadow: "shadow-green-500/25",
+  };
 }
 
 interface Props {
@@ -174,6 +227,7 @@ export default function Lideres({
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState<number | "all">(10);
   const [liderAbiertoId, setLiderAbiertoId] = useState<string | null>(null);
+  const [hoveredMeta, setHoveredMeta] = useState(false);
 
   const isLider = rolUsuarioSesion === "LIDER";
   const esAdminOSuper =
@@ -182,13 +236,6 @@ export default function Lideres({
   const { data: config } = useQuery({
     queryKey: ["config_sistema"],
     queryFn: () => obtenerConfiguracionAction(),
-    staleTime: 5 * 60 * 1000,
-    refetchOnMount: false,
-  });
-
-  const { data: conteoPadron = 0 } = useQuery({
-    queryKey: ["conteo_padron"],
-    queryFn: () => obtenerConteoPadronAction(),
     staleTime: 5 * 60 * 1000,
     refetchOnMount: false,
   });
@@ -210,6 +257,11 @@ export default function Lideres({
   const progresoGeneral = useMemo(() =>
     OBJETIVO_GENERAL > 0 ? Math.min((totalAfiliadosGeneral / OBJETIVO_GENERAL) * 100, 100) : 0
   , [totalAfiliadosGeneral, OBJETIVO_GENERAL]);
+
+  const tierMeta = useMemo(
+    () => tierMetaProgreso(progresoGeneral, totalAfiliadosGeneral),
+    [progresoGeneral, totalAfiliadosGeneral],
+  );
 
   const sortedLideres = useMemo(() =>
     [...lideres].sort((a, b) => {
@@ -259,32 +311,89 @@ export default function Lideres({
   return (
     <>
       {!hideMeta && (
-        <div className="w-full mb-6">
-          <div className="flex justify-between items-end mb-2">
-            <span className="text-xs md:text-xl font-bold uppercase text-gray-600 font-sans">
-              Meta General de Afiliación:
-            </span>
-            <span className="text-sm md:text-xl font-black text-blue-700">
-              {totalAfiliadosGeneral.toLocaleString()} /{" "}
-              {OBJETIVO_GENERAL.toLocaleString()} <span className="text-gray-500 font-bold ml-1">({progresoGeneral.toFixed(1)}%)</span>
-            </span>
-          </div>
-          <div className="w-full bg-gray-200 rounded-full h-6 border-2 border-white shadow-inner overflow-hidden flex items-center relative font-sans">
-            <motion.div
-              initial={{ width: 0 }}
-              animate={{ width: `${progresoGeneral}%` }}
-              transition={{ duration: 1, ease: "easeOut" }}
-              className="bg-blue-600 h-full shadow-[inset_0px_0px_10px_rgba(0,0,0,0.2)]"
-            />
-          </div>
-          {conteoPadron > 0 && esAdminOSuper && (
-            <div className="mt-2 text-right">
-              <p className="text-xs md:text-xl font-bold text-gray-500 uppercase">
-                Empadronados TSE registrados: <span className="text-blue-600">{conteoPadron.toLocaleString()}</span>
-                {" "}• La meta <span className="text-blue-600 font-bold">{OBJETIVO_GENERAL.toLocaleString()}</span> representa el <span className="text-blue-600 font-bold">{(OBJETIVO_GENERAL > 0 ? (OBJETIVO_GENERAL / conteoPadron) * 100 : 0).toFixed(1)}%</span> del padrón local
-              </p>
+        <div
+          className="mb-6 rounded-2xl bg-slate-100/95 p-1.5 shadow-sm ring-1 ring-slate-200/90"
+          onPointerEnter={() => setHoveredMeta(true)}
+          onPointerLeave={() => setHoveredMeta(false)}
+        >
+          <div className="rounded-xl bg-white p-4 shadow-sm md:p-5">
+            <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+              <div className="flex items-center gap-3 min-w-0">
+                <div
+                  className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl shadow-md ring-2 ring-white ${tierMeta.icon} ${tierMeta.iconShadow}`}
+                >
+                  <MorphIcon
+                    icon={hoveredMeta ? Crosshair : Target}
+                    size={22}
+                    strokeWidth={2.25}
+                    spring="snappy"
+                    className="shrink-0 text-white"
+                    aria-hidden
+                  />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">
+                    Meta general de afiliación
+                  </p>
+                  <p className="text-sm font-bold text-slate-600 md:text-base">
+                    Progreso territorial del municipio de San Jorge
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-end gap-x-3 gap-y-1 lg:justify-end">
+                <div className="flex items-baseline gap-1.5">
+                  <span
+                    className={`text-2xl font-black tabular-nums leading-none md:text-3xl ${tierMeta.numero}`}
+                  >
+                    {totalAfiliadosGeneral.toLocaleString()}
+                  </span>
+                  <span className="text-sm font-bold text-slate-400 md:text-base">
+                    / {OBJETIVO_GENERAL.toLocaleString()}
+                  </span>
+                </div>
+                <span
+                  className={`rounded-full px-3 py-1 text-xs font-black ring-1 md:text-sm ${tierMeta.badge}`}
+                >
+                  {progresoGeneral.toFixed(1)}%
+                </span>
+              </div>
             </div>
-          )}
+
+            <div className="relative mt-4 h-3 overflow-hidden rounded-full ring-1 ring-slate-200/80 md:h-4">
+              <div className="absolute inset-0 flex">
+                <div className="h-full w-1/4 bg-blue-100" />
+                <div className="h-full w-1/4 bg-amber-100" />
+                <div className="h-full w-1/4 bg-purple-100" />
+                <div className="h-full w-1/4 bg-green-100" />
+              </div>
+              {[25, 50, 75].map((marca) => (
+                <div
+                  key={marca}
+                  className="absolute inset-y-0 z-[1] w-px bg-white/80"
+                  style={{ left: `${marca}%` }}
+                  aria-hidden
+                />
+              ))}
+              <motion.div
+                initial={{ width: 0 }}
+                animate={{ width: `${progresoGeneral}%` }}
+                transition={{ duration: 1, ease: "easeOut" }}
+                className="absolute inset-y-0 left-0 z-[2] overflow-hidden rounded-full"
+              >
+                <div
+                  className={`absolute inset-0 shadow-[inset_0_1px_0_rgba(255,255,255,0.25)] ${tierMeta.fill}`}
+                />
+                <div className="meta-bar-flow absolute inset-0 opacity-90" aria-hidden />
+              </motion.div>
+            </div>
+            <div className="mt-1.5 hidden justify-between text-[9px] font-black uppercase tracking-wider text-slate-400 sm:flex">
+              <span className="text-blue-600/80">0–25%</span>
+              <span className="text-amber-600/80">25–50%</span>
+              <span className="text-purple-600/80">50–75%</span>
+              <span className="text-green-600/80">75–100%</span>
+            </div>
+          </div>
         </div>
       )}
 

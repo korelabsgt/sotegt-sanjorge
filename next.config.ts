@@ -6,12 +6,24 @@ const withPWA = withPWAInit({
   dest: "public",
   disable: process.env.NODE_ENV === "development",
   register: true,
+  workboxOptions: {
+    importScripts: ["/push-handlers.js"],
+  },
 });
 
 const nextConfig: NextConfig = {
-  // AGREGAMOS ESTA LÍNEA (como te sugirió la terminal)
-  // @ts-ignore - El tipo NextConfig a veces no reconoce 'turbopack' directamente aún
-  turbopack: {}, 
+  turbopack: {},
+  async headers() {
+    return [
+      {
+        source: "/push/sw.js",
+        headers: [
+          { key: "Service-Worker-Allowed", value: "/" },
+          { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
+        ],
+      },
+    ];
+  }, 
 
   images: {
     remotePatterns: [
