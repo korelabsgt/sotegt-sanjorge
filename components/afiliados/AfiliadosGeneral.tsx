@@ -115,20 +115,7 @@ export default function AfiliadosGeneral({
     return leaderGroups;
   }, [afiliados, lideres, searchTerm, idUsuarioSesion, esAdminOSuper]);
 
-  if (isLoading) {
-    return (
-      <div className="space-y-4 animate-pulse mt-4">
-        {[1, 2, 3].map((n) => (
-          <div key={n} className="border rounded-lg shadow-sm">
-            <div className="flex justify-between items-center p-4 bg-gray-100/50 rounded-lg">
-              <div className="h-5 bg-gray-200 rounded w-1/3"></div>
-              <div className="h-5 bg-gray-200 rounded w-5"></div>
-            </div>
-          </div>
-        ))}
-      </div>
-    );
-  }
+  if (isLoading) return null;
 
   if (afiliadosAgrupados.length === 0) {
     return (
@@ -165,7 +152,7 @@ export default function AfiliadosGeneral({
             onMouseLeave={() => setExcelGeneralHovered(false)}
             onFocus={() => setExcelGeneralHovered(true)}
             onBlur={() => setExcelGeneralHovered(false)}
-            className="h-11 gap-2.5 rounded-xl border-green-300 bg-green-50/80 px-5 py-2.5 text-sm font-bold text-green-900 shadow-sm transition-all hover:border-green-400 hover:bg-green-100 hover:shadow-md md:text-base"
+            className="h-8 gap-1.5 rounded-lg border-green-300 bg-green-50/80 px-3 py-1.5 text-xs font-bold text-green-900 shadow-sm transition-all hover:border-green-400 hover:bg-green-100 hover:shadow-md md:h-11 md:gap-2.5 md:rounded-xl md:px-5 md:py-2.5 md:text-base"
           >
             {exportando ? (
               <Loader2 className="h-6 w-6 shrink-0 animate-spin" />

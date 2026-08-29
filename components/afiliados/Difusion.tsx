@@ -1,34 +1,37 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
 import { Dialog, DialogPanel } from "@headlessui/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-toastify";
 import { MorphIcon } from "morphicons/react";
-import { Send } from "lucide";
 import {
+  ArrowLeft,
+  ArrowRight,
   Check,
   Globe2,
   Megaphone,
   Radio,
+  ScanSearch,
   Search,
+  Send,
   UserRoundSearch,
   Users,
   X,
-} from "lucide-react";
+} from "lucide";
 import {
   enviarMensajeAction,
   type UsuarioDestino,
 } from "@/components/dashboard/actions/mensajes";
 import MensajesEnviados from "./MensajesEnviados";
+import EditorMensaje, { BarraFormato } from "./EditorMensaje";
 import useUserData from "@/hooks/sesion/useUserData";
+import { mensajeVacio } from "@/lib/mensaje-html";
 
 type UsuarioDifusion = UsuarioDestino & { rol?: string };
 
 type Props = {
   usuarios: UsuarioDifusion[];
-  searchTerm: string;
 };
 
 type PublicoObjetivo = "Todos" | "Usuarios Específicos";
@@ -60,7 +63,7 @@ function visibleParaSesion(usuarioRol: string | undefined, sesionRol: string): b
   return true;
 }
 
-export default function Difusion({ usuarios, searchTerm }: Props) {
+export default function Difusion({ usuarios }: Props) {
   const queryClient = useQueryClient();
   const { rol: rolSesion } = useUserData();
   const [abierto, setAbierto] = useState(false);
@@ -69,7 +72,13 @@ export default function Difusion({ usuarios, searchTerm }: Props) {
   const [publico, setPublico] = useState<PublicoObjetivo>("Todos");
   const [seleccionados, setSeleccionados] = useState<string[]>([]);
   const [busquedaUsuarios, setBusquedaUsuarios] = useState("");
+  const [searchTerm, setSearchTerm] = useState("");
+  const [searchFocused, setSearchFocused] = useState(false);
   const [hoveredEnviar, setHoveredEnviar] = useState(false);
+  const [hoveredHeader, setHoveredHeader] = useState<"titulo" | "nuevo" | null>(
+    null,
+  );
+  const [paso, setPaso] = useState<1 | 2>(1);
 
   const usuariosElegibles = useMemo(
     () =>
@@ -112,7 +121,11 @@ export default function Difusion({ usuarios, searchTerm }: Props) {
     setPublico("Todos");
     setSeleccionados([]);
     setBusquedaUsuarios("");
+    setPaso(1);
   };
+
+  const publicoListo = !especificos || seleccionados.length > 0;
+  const mensajeListo = !mensajeVacio(mensaje);
 
   const mutation = useMutation({
     mutationFn: enviarMensajeAction,
@@ -137,7 +150,7 @@ export default function Difusion({ usuarios, searchTerm }: Props) {
   });
 
   const enviar = () => {
-    if (!mensaje.trim()) {
+    if (mensajeVacio(mensaje)) {
       toast.warning("Escribe un mensaje para enviar");
       return;
     }
@@ -180,29 +193,72 @@ export default function Difusion({ usuarios, searchTerm }: Props) {
 
   return (
     <>
-      <div className="mt-4 mb-2 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-        <div>
-          <h3 className="flex items-center gap-2 text-lg font-black text-slate-900">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-green-600 to-emerald-400 shadow-md shadow-green-500/25">
-              <Megaphone className="h-4 w-4 text-white" />
+      <div className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200/90">
+        <div className="flex flex-col gap-2 border-b border-green-100 bg-green-50 p-2 sm:flex-row sm:items-center md:gap-3 md:p-3 xl:gap-4 xl:px-4 xl:py-3.5">
+          <div
+            className="flex shrink-0 items-center"
+            onMouseEnter={() => setHoveredHeader("titulo")}
+            onMouseLeave={() => setHoveredHeader(null)}
+          >
+            <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-green-600 md:h-9 md:w-9 md:rounded-xl xl:h-11 xl:w-11">
+              <MorphIcon
+                icon={hoveredHeader === "titulo" ? Radio : Megaphone}
+                size={14}
+                strokeWidth={2.25}
+                spring="snappy"
+                className="shrink-0 text-white"
+                aria-hidden
+              />
             </span>
-            Difusión
-          </h3>
-          <p className="mt-1 text-xs font-medium text-slate-500">
-            Avisos e instrucciones para líderes y administradores
-          </p>
+          </div>
+          <div className="relative min-w-0 flex-1">
+            <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 md:left-3">
+              <MorphIcon
+                icon={searchFocused || searchTerm ? ScanSearch : Search}
+                size={14}
+                strokeWidth={2.25}
+                spring="snappy"
+                className="shrink-0"
+                aria-hidden
+              />
+            </span>
+            <input
+              type="search"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              onFocus={() => setSearchFocused(true)}
+              onBlur={() => setSearchFocused(false)}
+              placeholder="Buscar por título, mensaje o destinatario"
+              className="h-8 w-full rounded-lg border border-green-200 bg-white pl-8 pr-2.5 text-xs font-medium text-slate-800 outline-none transition focus:border-green-500 focus:ring-2 focus:ring-green-500/20 md:h-11 md:rounded-xl md:pl-10 md:pr-3 xl:h-12 xl:text-xl"
+            />
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setPaso(1);
+              setAbierto(true);
+            }}
+            onMouseEnter={() => setHoveredHeader("nuevo")}
+            onMouseLeave={() => setHoveredHeader(null)}
+            className="inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-green-600 px-3 text-xs font-bold text-white shadow-md shadow-green-500/25 transition-all hover:bg-green-700 hover:shadow-lg md:h-11 md:gap-2 md:rounded-xl md:px-4 xl:h-12 xl:text-xl"
+          >
+            <MorphIcon
+              icon={hoveredHeader === "nuevo" ? Radio : Megaphone}
+              size={18}
+              strokeWidth={2.25}
+              spring="snappy"
+              className="shrink-0 text-white"
+              aria-hidden
+            />
+            Nueva Difusión
+          </button>
         </div>
-        <button
-          type="button"
-          onClick={() => setAbierto(true)}
-          className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-green-600 px-4 text-sm font-bold text-white shadow-md shadow-green-500/25 transition-all hover:bg-green-700 hover:shadow-lg"
-        >
-          <Megaphone className="h-4 w-4" />
-          Nueva Difusión
-        </button>
+        <MensajesEnviados
+          usuarios={usuarios}
+          searchTerm={searchTerm}
+          embedded
+        />
       </div>
-
-      <MensajesEnviados usuarios={usuarios} searchTerm={searchTerm} />
 
       <Dialog
         open={abierto}
@@ -216,246 +272,331 @@ export default function Difusion({ usuarios, searchTerm }: Props) {
           aria-hidden="true"
         />
         <div className="fixed inset-0 flex items-center justify-center p-0 md:p-4">
-          <DialogPanel className="flex h-screen w-screen flex-col overflow-hidden bg-white dark:bg-neutral-900 md:h-auto md:max-h-[90vh] md:max-w-2xl md:rounded-3xl md:shadow-2xl md:ring-1 md:ring-slate-200/90 lg:max-w-3xl">
-            <div className="flex shrink-0 items-start justify-between gap-3 border-b border-slate-100 bg-gradient-to-r from-white via-green-50/30 to-white px-5 py-4">
-              <div className="flex items-start gap-3">
-                <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-green-600 to-emerald-400 shadow-md shadow-green-500/25 ring-2 ring-white">
-                  <Radio className="h-5 w-5 text-white" />
+          <DialogPanel className="flex h-screen w-screen flex-col overflow-hidden bg-slate-100 md:h-[min(88vh,680px)] md:max-w-2xl md:rounded-3xl md:shadow-2xl md:ring-1 md:ring-slate-900/10 lg:max-w-3xl">
+            <div className="flex shrink-0 items-start justify-between gap-3 bg-green-600 px-4 py-3 md:px-5 md:py-4">
+              <div className="flex items-start gap-2 md:gap-3">
+                <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-white/15 md:h-11 md:w-11 md:rounded-xl">
+                  <MorphIcon
+                    icon={Radio}
+                    size={16}
+                    strokeWidth={2.25}
+                    spring="snappy"
+                    className="shrink-0 text-white"
+                    aria-hidden
+                  />
                 </span>
                 <div>
-                  <h3 className="text-lg font-black tracking-tight text-slate-900">
+                  <h3 className="text-base font-black tracking-tight text-white">
                     Nueva Difusión
                   </h3>
-                  <p className="text-xs font-medium text-slate-500">
-                    Notificación push a líderes y administradores
+                  <p className="mt-1 text-xs font-bold text-green-100">
+                    Paso {paso} de 2 · {paso === 1 ? "Público objetivo" : "Mensaje"}
                   </p>
                 </div>
               </div>
               <button
                 type="button"
-                onClick={() => setAbierto(false)}
-                className="rounded-xl p-2 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-
-            <div className="flex-1 space-y-4 overflow-y-auto px-5 py-5">
-              <div className="rounded-2xl bg-slate-100/95 p-1.5 shadow-sm ring-1 ring-slate-200/90">
-                <label className="px-2 pt-1 text-[10px] font-black uppercase tracking-wider text-slate-400">
-                  Título de la notificación
-                </label>
-                <input
-                  type="text"
-                  maxLength={60}
-                  value={titulo}
-                  onChange={(e) => setTitulo(e.target.value)}
-                  placeholder="Ej. Reunión de líderes"
-                  className="mt-1 h-11 w-full rounded-xl border-0 bg-white px-3 text-sm text-slate-900 shadow-sm outline-none placeholder:text-slate-400 focus:ring-2 focus:ring-green-200"
-                />
-              </div>
-
-              <div className="rounded-2xl bg-slate-100/95 p-1.5 shadow-sm ring-1 ring-slate-200/90">
-                <label className="px-2 pt-1 text-[10px] font-black uppercase tracking-wider text-slate-400">
-                  Mensaje
-                </label>
-                <textarea
-                  value={mensaje}
-                  onChange={(e) => setMensaje(e.target.value)}
-                  placeholder="Escribe el contenido del aviso…"
-                  className="mt-1 min-h-[120px] w-full resize-y rounded-xl border-0 bg-white px-3 py-2.5 text-sm text-slate-900 shadow-sm outline-none placeholder:text-slate-400 focus:ring-2 focus:ring-green-200"
-                />
-              </div>
-
-              <div className="space-y-2">
-                <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">
-                  Público objetivo
-                </p>
-                <div className="grid grid-cols-2 gap-1.5 rounded-2xl bg-slate-100/95 p-1.5 shadow-sm ring-1 ring-slate-200/90">
-                  <button
-                    type="button"
-                    onClick={() => cambiarPublico("Todos")}
-                    className={`flex h-11 items-center justify-center gap-2 rounded-xl text-sm font-bold transition-all ${
-                      publico === "Todos"
-                        ? "bg-white text-green-700 shadow-sm ring-1 ring-green-200"
-                        : "text-slate-500 hover:bg-white/70 hover:text-slate-700"
-                    }`}
-                  >
-                    <Globe2 className="h-4 w-4 shrink-0" />
-                    Todos
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => cambiarPublico("Usuarios Específicos")}
-                    className={`flex h-11 items-center justify-center gap-2 rounded-xl text-sm font-bold transition-all ${
-                      especificos
-                        ? "bg-white text-green-700 shadow-sm ring-1 ring-green-200"
-                        : "text-slate-500 hover:bg-white/70 hover:text-slate-700"
-                    }`}
-                  >
-                    <UserRoundSearch className="h-4 w-4 shrink-0" />
-                    Específicos
-                  </button>
-                </div>
-              </div>
-
-              <AnimatePresence mode="wait" initial={false}>
-                {especificos ? (
-                  <motion.div
-                    key="especificos"
-                    initial={{ opacity: 0, y: 8 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -8 }}
-                    transition={{ duration: 0.2 }}
-                    className="rounded-2xl bg-slate-100/95 p-1.5 shadow-sm ring-1 ring-slate-200/90"
-                  >
-                    <div className="flex items-center justify-between rounded-xl bg-white px-3 py-2.5 shadow-sm">
-                      <span className="inline-flex items-center gap-2 text-sm font-bold text-slate-800">
-                        <Users className="h-4 w-4 text-green-600" />
-                        Destinatarios
-                      </span>
-                      <span className="rounded-full bg-green-100 px-2.5 py-0.5 text-[10px] font-black uppercase text-green-700">
-                        {seleccionados.length}
-                      </span>
-                    </div>
-
-                    <div className="mt-1.5 space-y-2 p-1">
-                      {usuariosSeleccionados.length > 0 ? (
-                        <div className="max-h-36 space-y-1 overflow-y-auto rounded-xl bg-white p-2 shadow-sm">
-                          {usuariosSeleccionados.map((u) => (
-                            <button
-                              key={u.id}
-                              type="button"
-                              onClick={() => toggleUsuario(u.id)}
-                              className="flex w-full items-center justify-between rounded-lg bg-green-50/80 px-2.5 py-2 text-left transition-colors hover:bg-green-100/80"
-                            >
-                              <span className="min-w-0">
-                                <span className="block truncate text-sm font-semibold text-slate-900">
-                                  {u.nombres} {u.apellidos}
-                                </span>
-                                <span className="block text-[10px] font-bold uppercase text-green-700">
-                                  {etiquetaRol(u.rol)}
-                                </span>
-                              </span>
-                              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-green-600 bg-green-600">
-                                <Check className="h-3 w-3 text-white" />
-                              </span>
-                            </button>
-                          ))}
-                        </div>
-                      ) : null}
-
-                      <div className="relative">
-                        <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                        <input
-                          type="text"
-                          placeholder="Buscar líder o administrador…"
-                          value={busquedaUsuarios}
-                          onChange={(e) => setBusquedaUsuarios(e.target.value)}
-                          className="h-10 w-full rounded-xl border-0 bg-white pl-9 pr-3 text-sm shadow-sm outline-none placeholder:text-slate-400 focus:ring-2 focus:ring-green-200"
-                        />
-                      </div>
-
-                      {!busquedaUsuarios.trim() ? (
-                        <p className="py-6 text-center text-xs font-medium text-slate-400">
-                          Busca por nombre o correo
-                        </p>
-                      ) : resultados.length === 0 ? (
-                        <p className="py-6 text-center text-xs font-medium text-slate-400">
-                          Sin resultados
-                        </p>
-                      ) : (
-                        <>
-                          <button
-                            type="button"
-                            onClick={toggleResultados}
-                            className="text-xs font-bold text-green-700 hover:underline"
-                          >
-                            {todosResultadosSeleccionados
-                              ? "Quitar resultados"
-                              : "Seleccionar todos los resultados"}
-                          </button>
-                          <div className="max-h-52 space-y-1 overflow-y-auto rounded-xl bg-white p-2 shadow-sm">
-                            {resultados.map((u) => {
-                              const sel = seleccionados.includes(u.id);
-                              return (
-                                <button
-                                  key={u.id}
-                                  type="button"
-                                  onClick={() => toggleUsuario(u.id)}
-                                  className={`flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left transition-colors ${
-                                    sel
-                                      ? "bg-green-50/80"
-                                      : "hover:bg-slate-50"
-                                  }`}
-                                >
-                                  <span
-                                    className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border ${
-                                      sel
-                                        ? "border-green-600 bg-green-600"
-                                        : "border-slate-300 bg-white"
-                                    }`}
-                                  >
-                                    {sel ? (
-                                      <Check className="h-3 w-3 text-white" />
-                                    ) : null}
-                                  </span>
-                                  <span className="min-w-0 flex-1">
-                                    <span className="block truncate text-sm font-semibold text-slate-900">
-                                      {u.nombres} {u.apellidos}
-                                    </span>
-                                    <span className="block text-[10px] font-bold uppercase text-slate-400">
-                                      {etiquetaRol(u.rol)}
-                                    </span>
-                                  </span>
-                                </button>
-                              );
-                            })}
-                          </div>
-                        </>
-                      )}
-                    </div>
-                  </motion.div>
-                ) : (
-                  <motion.p
-                    key="todos-hint"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    className="rounded-xl border border-dashed border-green-200 bg-green-50/50 px-4 py-3 text-xs font-medium text-green-800"
-                  >
-                    Se enviará a todos los líderes y administradores del sistema.
-                  </motion.p>
-                )}
-              </AnimatePresence>
-            </div>
-
-            <div className="flex shrink-0 items-center justify-end gap-2 border-t border-slate-100 bg-slate-50/50 px-5 py-4">
-              <button
-                type="button"
-                onClick={() => setAbierto(false)}
-                className="h-10 rounded-xl px-4 text-sm font-bold text-slate-500 transition-colors hover:bg-white hover:text-slate-700"
-              >
-                Cancelar
-              </button>
-              <button
-                type="button"
-                onClick={enviar}
-                disabled={!mensaje.trim() || mutation.isPending}
-                onPointerEnter={() => setHoveredEnviar(true)}
-                onPointerLeave={() => setHoveredEnviar(false)}
-                className="inline-flex h-10 items-center gap-2 rounded-xl bg-green-600 px-4 text-sm font-bold text-white shadow-md shadow-green-500/25 transition-all hover:bg-green-700 hover:shadow-lg disabled:opacity-50"
+                onClick={() => {
+                  if (!mutation.isPending) setAbierto(false);
+                }}
+                className="rounded-xl p-2 text-white/80 transition-colors hover:bg-white/15 hover:text-white"
               >
                 <MorphIcon
-                  icon={Send}
-                  size={18}
+                  icon={X}
+                  size={20}
                   strokeWidth={2.25}
                   spring="snappy"
-                  className={`shrink-0 text-current ${hoveredEnviar && !mutation.isPending ? "scale-110" : ""}`}
+                  className="shrink-0"
                   aria-hidden
                 />
-                {mutation.isPending ? "Enviando…" : "Enviar Difusión"}
               </button>
+            </div>
+
+            <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5">
+              {paso === 1 ? (
+                <div className="flex h-full min-h-0 flex-col gap-4">
+                  <div className="shrink-0 rounded-2xl border border-slate-300 bg-white p-4 shadow-sm">
+                    <p className="text-xs font-black uppercase tracking-wider text-slate-600">
+                      Público objetivo
+                    </p>
+                    <div className="mt-2 grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => cambiarPublico("Todos")}
+                        className={`flex h-9 items-center justify-center gap-2 rounded-xl text-xs font-bold transition-all md:h-11 ${
+                          publico === "Todos"
+                            ? "bg-green-600 text-white shadow-md shadow-green-600/25"
+                            : "border border-slate-300 bg-slate-50 text-slate-600 hover:border-slate-400 hover:bg-white"
+                        }`}
+                      >
+                        <MorphIcon
+                          icon={Globe2}
+                          size={16}
+                          strokeWidth={2.25}
+                          spring="snappy"
+                          className="shrink-0"
+                          aria-hidden
+                        />
+                        Todos
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => cambiarPublico("Usuarios Específicos")}
+                        className={`flex h-9 items-center justify-center gap-2 rounded-xl text-xs font-bold transition-all md:h-11 ${
+                          especificos
+                            ? "bg-green-600 text-white shadow-md shadow-green-600/25"
+                            : "border border-slate-300 bg-slate-50 text-slate-600 hover:border-slate-400 hover:bg-white"
+                        }`}
+                      >
+                        <MorphIcon
+                          icon={UserRoundSearch}
+                          size={16}
+                          strokeWidth={2.25}
+                          spring="snappy"
+                          className="shrink-0"
+                          aria-hidden
+                        />
+                        Específicos
+                      </button>
+                    </div>
+                  </div>
+
+                  {especificos ? (
+                    <div className="flex min-h-0 flex-1 flex-col rounded-2xl border border-slate-300 bg-white p-3 shadow-sm">
+                      <div className="flex shrink-0 items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5">
+                        <span className="inline-flex items-center gap-2 text-xs font-bold text-slate-800">
+                          <MorphIcon
+                            icon={Users}
+                            size={16}
+                            strokeWidth={2.25}
+                            spring="snappy"
+                            className="shrink-0 text-green-600"
+                            aria-hidden
+                          />
+                          Destinatarios
+                        </span>
+                        <span className="rounded-full bg-green-100 px-2.5 py-0.5 text-[10px] font-black uppercase text-green-700">
+                          {seleccionados.length}
+                        </span>
+                      </div>
+                      <div className="mt-1.5 min-h-0 flex-1 space-y-2 overflow-y-auto p-1">
+                        {usuariosSeleccionados.length > 0 ? (
+                          <div className="space-y-1 rounded-xl bg-slate-50 p-2">
+                            {usuariosSeleccionados.map((u) => (
+                              <button
+                                key={u.id}
+                                type="button"
+                                onClick={() => toggleUsuario(u.id)}
+                                className="flex w-full items-center justify-between rounded-lg bg-green-50 px-2.5 py-2 text-left transition-colors hover:bg-green-100"
+                              >
+                                <span className="min-w-0">
+                                  <span className="block truncate text-xs font-semibold text-slate-900">
+                                    {u.nombres} {u.apellidos}
+                                  </span>
+                                  <span className="block text-[10px] font-bold uppercase text-green-700">
+                                    {etiquetaRol(u.rol)}
+                                  </span>
+                                </span>
+                                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-green-600 bg-green-600">
+                                  <MorphIcon
+                                    icon={Check}
+                                    size={12}
+                                    strokeWidth={2.5}
+                                    spring="snappy"
+                                    className="shrink-0 text-white"
+                                    aria-hidden
+                                  />
+                                </span>
+                              </button>
+                            ))}
+                          </div>
+                        ) : null}
+                        <div className="relative">
+                          <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">
+                            <MorphIcon
+                              icon={Search}
+                              size={16}
+                              strokeWidth={2.25}
+                              spring="snappy"
+                              className="shrink-0"
+                              aria-hidden
+                            />
+                          </span>
+                          <input
+                            type="text"
+                            placeholder="Buscar líder o administrador…"
+                            value={busquedaUsuarios}
+                            onChange={(e) => setBusquedaUsuarios(e.target.value)}
+                            className="h-8 w-full rounded-xl border border-slate-300 bg-white pl-9 pr-3 text-xs outline-none placeholder:text-slate-400 focus:border-green-500 focus:ring-2 focus:ring-green-500/20 md:h-10"
+                          />
+                        </div>
+                        {!busquedaUsuarios.trim() ? (
+                          <p className="py-6 text-center text-xs font-medium text-slate-400">
+                            Busca por nombre o correo
+                          </p>
+                        ) : resultados.length === 0 ? (
+                          <p className="py-6 text-center text-xs font-medium text-slate-400">
+                            Sin resultados
+                          </p>
+                        ) : (
+                          <>
+                            <button
+                              type="button"
+                              onClick={toggleResultados}
+                              className="text-xs font-bold text-green-700 hover:underline"
+                            >
+                              {todosResultadosSeleccionados
+                                ? "Quitar resultados"
+                                : "Seleccionar todos los resultados"}
+                            </button>
+                            <div className="space-y-1 rounded-xl bg-slate-50 p-2">
+                              {resultados.map((u) => {
+                                const sel = seleccionados.includes(u.id);
+                                return (
+                                  <button
+                                    key={u.id}
+                                    type="button"
+                                    onClick={() => toggleUsuario(u.id)}
+                                    className={`flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left transition-colors ${
+                                      sel
+                                        ? "bg-green-50"
+                                        : "bg-white hover:bg-slate-100"
+                                    }`}
+                                  >
+                                    <span
+                                      className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border ${
+                                        sel
+                                          ? "border-green-600 bg-green-600"
+                                          : "border-slate-300 bg-white"
+                                      }`}
+                                    >
+                                      {sel ? (
+                                        <MorphIcon
+                                          icon={Check}
+                                          size={12}
+                                          strokeWidth={2.5}
+                                          spring="snappy"
+                                          className="shrink-0 text-white"
+                                          aria-hidden
+                                        />
+                                      ) : null}
+                                    </span>
+                                    <span className="min-w-0 flex-1">
+                                      <span className="block truncate text-xs font-semibold text-slate-900">
+                                        {u.nombres} {u.apellidos}
+                                      </span>
+                                      <span className="block text-[10px] font-bold uppercase text-slate-400">
+                                        {etiquetaRol(u.rol)}
+                                      </span>
+                                    </span>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  ) : (
+                    <p className="rounded-xl border border-green-300 bg-green-100 px-4 py-3 text-xs font-bold text-green-800">
+                      Se enviará a todos los líderes y administradores del sistema.
+                    </p>
+                  )}
+                </div>
+              ) : (
+                <div className="overflow-hidden rounded-2xl border border-slate-300 bg-white shadow-sm">
+                  <BarraFormato />
+                  <div className="space-y-4 bg-white px-4 py-4">
+                    <div>
+                      <label className="text-xs font-black uppercase tracking-wider text-slate-600">
+                        Título de la notificación
+                      </label>
+                      <div className="mt-1.5 rounded-xl border border-slate-300 bg-white">
+                        <EditorMensaje
+                          variant="titulo"
+                          value={titulo}
+                          onChange={setTitulo}
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <label className="text-xs font-black uppercase tracking-wider text-slate-600">
+                        Mensaje
+                      </label>
+                      <div className="mt-1.5 rounded-xl border border-slate-300 bg-white">
+                        <EditorMensaje
+                          variant="mensaje"
+                          value={mensaje}
+                          onChange={setMensaje}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="flex shrink-0 items-center justify-between gap-2 border-t border-slate-300 bg-white px-4 py-3 md:px-5 md:py-4">
+              <button
+                type="button"
+                onClick={() => {
+                  if (paso === 2) {
+                    setPaso(1);
+                    return;
+                  }
+                  if (!mutation.isPending) setAbierto(false);
+                }}
+                className="inline-flex h-9 items-center gap-2 rounded-xl border border-slate-300 px-3 text-xs font-bold text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-800 md:h-10 md:px-4"
+              >
+                {paso === 2 ? (
+                  <MorphIcon
+                    icon={ArrowLeft}
+                    size={16}
+                    strokeWidth={2.25}
+                    spring="snappy"
+                    className="shrink-0"
+                    aria-hidden
+                  />
+                ) : null}
+                {paso === 2 ? "Atrás" : "Cancelar"}
+              </button>
+              {paso === 1 ? (
+                <button
+                  type="button"
+                  disabled={!publicoListo}
+                  onClick={() => setPaso(2)}
+                  className="inline-flex h-9 items-center gap-2 rounded-xl bg-green-600 px-3 text-xs font-bold text-white shadow-md shadow-green-500/25 transition-all hover:bg-green-700 disabled:opacity-50 md:h-10 md:px-4"
+                >
+                  Continuar
+                  <MorphIcon
+                    icon={ArrowRight}
+                    size={16}
+                    strokeWidth={2.25}
+                    spring="snappy"
+                    className="shrink-0"
+                    aria-hidden
+                  />
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={enviar}
+                  disabled={!mensajeListo || mutation.isPending}
+                  onPointerEnter={() => setHoveredEnviar(true)}
+                  onPointerLeave={() => setHoveredEnviar(false)}
+                  className="inline-flex h-9 items-center gap-2 rounded-xl bg-green-600 px-3 text-xs font-bold text-white shadow-md shadow-green-500/25 transition-all hover:bg-green-700 hover:shadow-lg disabled:opacity-50 md:h-10 md:px-4"
+                >
+                  <MorphIcon
+                    icon={Send}
+                    size={18}
+                    strokeWidth={2.25}
+                    spring="snappy"
+                    className={`shrink-0 text-current ${hoveredEnviar && !mutation.isPending ? "scale-110" : ""}`}
+                    aria-hidden
+                  />
+                  {mutation.isPending ? "Enviando…" : "Enviar Difusión"}
+                </button>
+              )}
             </div>
           </DialogPanel>
         </div>

@@ -10,9 +10,10 @@ import { cn } from "@/lib/utils";
 
 type Props = {
   className?: string;
+  size?: number;
 };
 
-export default function NotificationBell({ className }: Props) {
+export default function NotificationBell({ className, size = 18 }: Props) {
   const { activo, cargando, activar, desactivar } = usePushNotifications();
   const [hovered, setHovered] = useState(false);
 
@@ -69,24 +70,24 @@ export default function NotificationBell({ className }: Props) {
       )}
     >
       {cargando ? (
-        <MorphIcon
-          icon={Loader2}
-          size={18}
-          strokeWidth={2.25}
-          spring="snappy"
-          className="h-[18px] w-[18px] shrink-0 animate-spin text-gray-400"
-          aria-hidden
-        />
-      ) : (
-        <span className="relative inline-flex">
           <MorphIcon
-            icon={activo || hovered ? Bell : BellOff}
-            size={18}
+            icon={Loader2}
+            size={size}
             strokeWidth={2.25}
             spring="snappy"
-            className={`h-[18px] w-[18px] shrink-0 ${activo ? "text-yellow-500" : "text-slate-400"}`}
+            className="shrink-0 animate-spin text-slate-600"
             aria-hidden
           />
+        ) : (
+          <span className="relative inline-flex">
+            <MorphIcon
+              icon={activo || hovered ? Bell : BellOff}
+              size={size}
+              strokeWidth={2.25}
+              spring="snappy"
+              className={`shrink-0 ${activo ? "text-yellow-500" : "text-slate-600"}`}
+              aria-hidden
+            />
           {activo ? (
             <span className="absolute -bottom-1 -right-1 flex h-3 w-3 items-center justify-center rounded-full bg-yellow-500 text-white ring-2 ring-white">
               <Check className="h-2 w-2" strokeWidth={3} aria-hidden />

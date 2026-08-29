@@ -4,6 +4,7 @@ import { createClient } from "@/utils/supabase/server";
 import supabaseAdmin from "@/utils/supabase/admin";
 import { getUserDataAction } from "@/hooks/sesion/actions";
 import { enviarNotificacionPush, type ResultadoPush } from "@/lib/push";
+import { mensajeVacio, sanitizeMensajeHtml, stripHtml } from "@/lib/mensaje-html";
 
 export type MensajeRow = {
   id: string;
@@ -147,8 +148,8 @@ export async function enviarMensajeAction(input: EnviarMensajeInput): Promise<{
     throw new Error("No autorizado");
   }
 
-  const mensajeTexto = input.mensaje.trim();
-  if (!mensajeTexto) {
+  const mensajeTexto = sanitizeMensajeHtml(input.mensaje.trim());
+  if (mensajeVacio(mensajeTexto)) {
     throw new Error("Escribe un mensaje para enviar");
   }
 
@@ -171,7 +172,8 @@ export async function enviarMensajeAction(input: EnviarMensajeInput): Promise<{
   }
 
   const supabase = await createClient();
-  const titulo = input.titulo?.trim() || null;
+  const tituloHtml = input.titulo ? sanitizeMensajeHtml(input.titulo) : "";
+  const titulo = mensajeVacio(tituloHtml) ? null : tituloHtml;
   const ruta = input.ruta?.trim() || "/";
 
   const { data, error } = await supabase
@@ -200,8 +202,8 @@ export async function enviarMensajeAction(input: EnviarMensajeInput): Promise<{
       usuariosEspecificos,
     );
     push = await enviarNotificacionPush({
-      titulo: titulo || "Nueva difusión SOTE",
-      mensaje: mensajeTexto,
+      titulo: stripHtml(titulo ?? "") || "Nueva difusión SOTE",
+      mensaje: stripHtml(mensajeTexto),
       ruta,
       userIds,
       tag: mensaje.id,

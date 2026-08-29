@@ -101,3 +101,49 @@
   font-weight: normal;
   font-style: normal;
 }
+
+.mensaje-html {
+  line-height: 1.65;
+  word-break: break-word;
+}
+
+.mensaje-html p {
+  margin: 0 0 0.5em;
+}
+
+.mensaje-html p:last-child {
+  margin-bottom: 0;
+}
+
+.mensaje-html ul {
+  margin: 0.25em 0 0.5em;
+  padding-left: 1.25rem;
+  list-style: disc;
+}
+
+.mensaje-html ol {
+  margin: 0.25em 0 0.5em;
+  padding-left: 1.25rem;
+  list-style: decimal;
+}
+
+.mensaje-html li {
+  margin: 0.15em 0;
+}
+
+.mensaje-html a {
+  font-weight: 700;
+  color: #15803d;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.mensaje-html b,
+.mensaje-html strong {
+  font-weight: 800;
+}
+
+.mensaje-html i,
+.mensaje-html em {
+  font-style: italic;
+}

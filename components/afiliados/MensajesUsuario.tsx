@@ -12,35 +12,13 @@ import {
 import { TEMA_MENSAJES } from "./temaPestana";
 import { formatearFechaHoraMensaje } from "@/utils/formatoFechaGT";
 import useUserData from "@/hooks/sesion/useUserData";
+import MensajeHtml from "./MensajeHtml";
 
 type Props = {
   userId: string;
 };
 
 const PAGE_SIZES = [15, 30, 45] as const;
-
-function TextoConLinks({ texto }: { texto: string }) {
-  const partes = texto.split(/(https?:\/\/[^\s]+)/g);
-  return (
-    <>
-      {partes.map((parte, i) =>
-        /^https?:\/\//.test(parte) ? (
-          <a
-            key={`${parte}-${i}`}
-            href={parte}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="font-bold text-blue-600 underline break-all"
-          >
-            {parte}
-          </a>
-        ) : (
-          <span key={`${parte}-${i}`}>{parte}</span>
-        ),
-      )}
-    </>
-  );
-}
 
 export default function MensajesUsuario({ userId }: Props) {
   const queryClient = useQueryClient();
@@ -142,7 +120,10 @@ export default function MensajesUsuario({ userId }: Props) {
           >
             <div className="flex items-start justify-between gap-3 mb-2">
               <h4 className="text-sm font-black uppercase">
-                {m.titulo?.trim() || "Mensaje"}
+                <MensajeHtml
+                  html={m.titulo?.trim() || "Mensaje"}
+                  className="text-sm font-black uppercase"
+                />
               </h4>
               <div className="text-[10px] text-right shrink-0">
                 <p className="text-gray-400">
@@ -155,9 +136,10 @@ export default function MensajesUsuario({ userId }: Props) {
                 ) : null}
               </div>
             </div>
-            <p className="text-sm whitespace-pre-wrap text-gray-700 dark:text-gray-200">
-              <TextoConLinks texto={m.mensaje} />
-            </p>
+            <MensajeHtml
+              html={m.mensaje}
+              className="text-sm text-gray-700 dark:text-gray-200"
+            />
           </article>
         ))}
       </div>

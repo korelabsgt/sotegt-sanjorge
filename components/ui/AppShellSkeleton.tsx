@@ -14,13 +14,11 @@ function BannerSkeleton() {
 function NavAuthSkeleton() {
   return (
     <div className="flex flex-col items-end gap-1">
-      <div className="h-4 w-28 rounded-md bg-slate-200 md:h-5 md:w-36" />
-      <div className="inline-flex items-center gap-0.5 rounded-2xl border border-slate-200/80 bg-white p-1">
-        <div className="h-9 w-11 rounded-xl bg-slate-200" />
-        <span className="mx-0.5 h-5 w-px bg-slate-200" />
-        <div className="h-9 w-11 rounded-xl bg-slate-200" />
-        <span className="mx-0.5 h-5 w-px bg-slate-200" />
-        <div className="h-9 w-28 rounded-xl bg-slate-200 md:w-32" />
+      <div className="h-3 w-20 rounded-md bg-slate-200 md:h-5 md:w-36" />
+      <div className="flex h-7 w-36 overflow-hidden rounded-md border border-slate-200/80 bg-white md:h-auto md:w-52 md:flex-col md:rounded-2xl">
+        <div className="h-7 w-7 bg-slate-200 md:h-8 md:w-full" />
+        <div className="h-7 w-7 bg-slate-100 md:h-8 md:w-full" />
+        <div className="h-7 flex-1 bg-slate-200 md:h-8" />
       </div>
     </div>
   );
@@ -96,22 +94,23 @@ export default function AppShellSkeleton() {
   return (
     <div className="flex min-h-screen flex-1 animate-pulse flex-col">
       <nav className="w-full border-b border-gray-100">
-        <div className="grid grid-cols-[1fr_auto] items-center gap-2 px-2.5 py-1 min-h-[4.5rem] xl:grid-cols-[minmax(140px,auto)_minmax(0,1fr)_minmax(140px,auto)] xl:gap-3 xl:px-4 xl:min-h-[5rem]">
-          <div className="ml-2.5 flex min-w-0 shrink-0 items-start">
-            <div className="mt-5 flex flex-row items-center gap-2.5 md:gap-3">
-              <div className="ml-1 h-16 w-16 shrink-0 rounded-2xl bg-slate-200 md:h-[6.5rem] md:w-28" />
-              <div className="space-y-2 pl-2 md:pl-0">
+        <div className="grid min-h-0 grid-cols-[auto_1fr] items-start gap-x-1.5 gap-y-1 px-1.5 py-1 lg:min-h-[5rem] lg:grid-cols-[minmax(140px,auto)_minmax(0,1fr)_minmax(140px,auto)] lg:items-center lg:gap-3 lg:px-0 lg:pr-2.5">
+          <div className="ml-1 flex min-w-0 shrink-0 items-center lg:ml-2.5">
+            <div className="flex flex-row items-center gap-1.5 md:gap-3">
+              <div className="h-16 w-16 shrink-0 rounded-lg bg-slate-200 lg:mt-5 lg:h-[6.5rem] lg:w-28" />
+              <div className="mt-5 hidden space-y-2 lg:block">
                 <div className="h-3.5 w-36 rounded-md bg-slate-200 md:h-6 md:w-56" />
                 <div className="h-3.5 w-32 rounded-md bg-slate-200 md:h-6 md:w-48" />
               </div>
             </div>
           </div>
-          <div className="hidden min-w-0 items-center justify-center px-2 xl:flex">
+          <div className="hidden min-w-0 items-center justify-center px-2 lg:flex">
             <BannerSkeleton />
           </div>
-          <div className="shrink-0 justify-self-end">
+          <div className="shrink-0 justify-self-end self-start">
             <NavAuthSkeleton />
           </div>
+          <div className="col-span-2 h-3 w-full rounded bg-slate-200 lg:hidden" />
         </div>
       </nav>
 
@@ -139,4 +138,3 @@ export default function AppShellSkeleton() {
   );
 }
 
-export { BannerSkeleton, NavAuthSkeleton, VerContentSkeleton };

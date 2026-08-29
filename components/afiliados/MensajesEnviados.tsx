@@ -1,25 +1,48 @@
 "use client";
 
-import { Fragment, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Dialog, DialogPanel } from "@headlessui/react";
-import { CheckCircle2, Clock, X } from "lucide-react";
+import { MorphIcon } from "morphicons/react";
+import {
+  Calendar,
+  CalendarClock,
+  Eye,
+  EyeOff,
+  Megaphone,
+  MessageSquareText,
+  Radio,
+  ScanSearch,
+  Search,
+  UserCheck,
+  Users,
+  X,
+  XCircle,
+} from "lucide";
 import {
   obtenerHistorialMensajesAction,
   type MensajeHistorial,
   type UsuarioDestino,
 } from "@/components/dashboard/actions/mensajes";
-import { formatearFechaHoraMensajeLargo } from "@/utils/formatoFechaGT";
+import { formatearFechaHoraMensaje } from "@/utils/formatoFechaGT";
+import { stripHtml } from "@/lib/mensaje-html";
+import MensajeHtml from "./MensajeHtml";
+
+type HoverDetalle =
+  | "cerrar"
+  | "titulo"
+  | "fecha"
+  | "publico"
+  | "vistas"
+  | null;
 
 type Props = {
   usuarios: UsuarioDestino[];
   searchTerm: string;
+  embedded?: boolean;
 };
 
-function nombreUsuario(
-  usuarios: UsuarioDestino[],
-  uid: string,
-): string {
+function nombreUsuario(usuarios: UsuarioDestino[], uid: string): string {
   const u = usuarios.find((l) => l.id === uid);
   if (!u) return "Usuario Desconocido";
   const nombre = `${u.nombres ?? ""} ${u.apellidos ?? ""}`.trim();
@@ -33,18 +56,43 @@ function coincideBusqueda(
 ): boolean {
   const t = term.trim().toLowerCase();
   if (!t) return true;
-  if (m.mensaje.toLowerCase().includes(t)) return true;
-  if ((m.titulo ?? "").toLowerCase().includes(t)) return true;
+  if (stripHtml(m.mensaje).toLowerCase().includes(t)) return true;
+  if (stripHtml(m.titulo ?? "").toLowerCase().includes(t)) return true;
   if (m.publico_objetivo.toLowerCase().includes(t)) return true;
   return (m.usuarios_especificos ?? []).some((uid) =>
     nombreUsuario(usuarios, uid).toLowerCase().includes(t),
   );
 }
 
-export default function MensajesEnviados({ usuarios, searchTerm }: Props) {
+function etiquetaPublico(publico: string): string {
+  if (publico === "Usuarios Específicos") return "Específicos";
+  return publico;
+}
+
+function filasLectura(m: MensajeHistorial) {
+  if (m.publico_objetivo === "Usuarios Específicos") {
+    return (m.usuarios_especificos ?? []).map((uid) => ({
+      uid,
+      lectura: m.sis_mensajes_lecturas.find((l) => l.user_id === uid),
+    }));
+  }
+  return m.sis_mensajes_lecturas.map((l) => ({
+    uid: l.user_id,
+    lectura: l,
+  }));
+}
+
+export default function MensajesEnviados({
+  usuarios,
+  searchTerm,
+  embedded = false,
+}: Props) {
   const [seleccionado, setSeleccionado] = useState<MensajeHistorial | null>(
     null,
   );
+  const [busquedaLecturas, setBusquedaLecturas] = useState("");
+  const [hover, setHover] = useState<HoverDetalle>(null);
+  const [searchFocus, setSearchFocus] = useState(false);
 
   const { data: historial = [], isPending } = useQuery({
     queryKey: ["historial-mensajes"],
@@ -56,175 +104,402 @@ export default function MensajesEnviados({ usuarios, searchTerm }: Props) {
     [historial, searchTerm, usuarios],
   );
 
+  const filas = seleccionado ? filasLectura(seleccionado) : [];
+  const vistasDetalle = filas.filter((f) => f.lectura).length;
+  const totalDetalle = filas.length;
+  const terminoLectura = busquedaLecturas.trim().toLowerCase();
+  const filasFiltradas = terminoLectura
+    ? filas.filter((f) =>
+        nombreUsuario(usuarios, f.uid).toLowerCase().includes(terminoLectura),
+      )
+    : filas;
+
+  const cerrarDetalle = () => {
+    setSeleccionado(null);
+    setBusquedaLecturas("");
+    setHover(null);
+    setSearchFocus(false);
+  };
+
   if (isPending) {
     return (
-      <div className="flex justify-center py-12">
-        <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-blue-600" />
+      <div className={embedded ? "overflow-x-auto" : "overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200/90"}>
+        <table className="w-full min-w-[720px] text-left">
+          <thead>
+            <tr className="border-b border-slate-100 bg-slate-50/80 text-[10px] font-black uppercase tracking-wider text-slate-400">
+              <th className="px-4 py-3">Estado</th>
+              <th className="px-4 py-3">Fecha</th>
+              <th className="px-4 py-3">Título</th>
+              <th className="px-4 py-3">Mensaje</th>
+              <th className="px-4 py-3">Público</th>
+              <th className="px-4 py-3 text-right">Vistas</th>
+            </tr>
+          </thead>
+          <tbody>
+            {Array.from({ length: 5 }).map((_, i) => (
+              <tr key={i} className="animate-pulse border-b border-slate-50 last:border-0">
+                <td className="px-4 py-3.5">
+                  <div className="h-5 w-14 rounded-full bg-slate-200" />
+                </td>
+                <td className="px-4 py-3.5">
+                  <div className="h-4 w-36 rounded bg-slate-200" />
+                </td>
+                <td className="px-4 py-3.5">
+                  <div className="h-4 w-24 rounded bg-slate-200" />
+                </td>
+                <td className="px-4 py-3.5">
+                  <div className="h-4 w-40 rounded bg-slate-200" />
+                </td>
+                <td className="px-4 py-3.5">
+                  <div className="h-5 w-20 rounded-full bg-slate-200" />
+                </td>
+                <td className="px-4 py-3.5">
+                  <div className="ml-auto h-4 w-8 rounded bg-slate-200" />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
     );
   }
 
   if (filtrados.length === 0) {
     return (
-      <div className="rounded-2xl border border-dashed border-gray-300 dark:border-neutral-700 px-6 py-12 text-center text-sm font-semibold text-gray-500">
-        No hay mensajes enviados.
+      <div
+        className={
+          embedded
+            ? "px-6 py-12 text-center text-xs font-semibold text-slate-400 xl:text-xl"
+            : "rounded-2xl border border-dashed border-slate-200 px-6 py-12 text-center text-sm font-semibold text-slate-400"
+        }
+      >
+        {searchTerm.trim()
+          ? "Sin coincidencias."
+          : "No hay mensajes enviados."}
       </div>
     );
   }
 
   return (
     <>
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        {filtrados.map((m) => {
-          const vistas = m.sis_mensajes_lecturas?.length ?? 0;
-          return (
-            <button
-              key={m.id}
-              type="button"
-              onClick={() => setSeleccionado(m)}
-              className="rounded-2xl border border-gray-100 dark:border-neutral-800 bg-white dark:bg-neutral-900 shadow-sm hover:shadow-md hover:scale-[1.01] p-5 text-left transition"
-            >
-              <div className="flex items-start justify-between gap-2 mb-2">
-                <span
-                  className={`text-[10px] uppercase tracking-wider font-black px-2 py-0.5 rounded-full ${
-                    m.activo
-                      ? "bg-green-100 text-green-700 dark:bg-green-950/60 dark:text-green-300"
-                      : "bg-gray-100 text-gray-500 dark:bg-neutral-800"
-                  }`}
-                >
-                  {m.activo ? "ACTIVO" : "INACTIVO"}
-                </span>
-                <span className="text-[11px] text-gray-400 font-medium">
-                  {new Date(m.created_at).toLocaleDateString()}
-                </span>
-              </div>
-              {m.titulo?.trim() ? (
-                <p className="text-xs font-black uppercase text-gray-700 dark:text-gray-200 mb-1 truncate">
-                  {m.titulo}
-                </p>
-              ) : null}
-              <p className="text-sm text-gray-700 dark:text-gray-300 line-clamp-3 mb-4">
-                {m.mensaje}
-              </p>
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[10px] font-bold uppercase tracking-wide rounded-full bg-slate-100 dark:bg-neutral-800 px-2 py-1 text-slate-600">
-                  {m.publico_objetivo}
-                </span>
-                <span className="inline-flex items-center gap-1 text-xs font-semibold text-gray-500">
-                  <CheckCircle2 className="h-4 w-4 text-green-600" />
-                  {vistas} Vistas
-                </span>
-              </div>
-            </button>
-          );
-        })}
+      <div
+        className={
+          embedded
+            ? "overflow-x-auto"
+            : "overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200/90"
+        }
+      >
+        <div className={embedded ? undefined : "overflow-x-auto"}>
+          <table className="w-full min-w-[720px] text-left">
+            <thead>
+              <tr className="border-b border-slate-100 bg-slate-50/80 text-[10px] font-black uppercase tracking-wider text-slate-400">
+                <th className="px-4 py-3">Estado</th>
+                <th className="px-4 py-3">Fecha</th>
+                <th className="px-4 py-3">Título</th>
+                <th className="px-4 py-3">Mensaje</th>
+                <th className="px-4 py-3">Público</th>
+                <th className="px-4 py-3 text-right">Vistas</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filtrados.map((m) => {
+                const vistas = m.sis_mensajes_lecturas?.length ?? 0;
+                return (
+                  <tr
+                    key={m.id}
+                    onClick={() => {
+                      setBusquedaLecturas("");
+                      setSeleccionado(m);
+                    }}
+                    className="cursor-pointer border-b border-slate-50 last:border-0 transition-colors hover:bg-green-50/40"
+                  >
+                    <td className="px-4 py-3.5">
+                      <span
+                        className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-black uppercase tracking-wide ${
+                          m.activo
+                            ? "bg-green-100 text-green-700"
+                            : "bg-slate-100 text-slate-500"
+                        }`}
+                      >
+                        {m.activo ? "Activo" : "Inactivo"}
+                      </span>
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3.5 text-xs font-semibold text-slate-500">
+                      {formatearFechaHoraMensaje(m.created_at)}
+                    </td>
+                    <td className="max-w-[180px] truncate px-4 py-3.5 text-sm font-bold text-slate-900">
+                      {stripHtml(m.titulo ?? "") || "Sin título"}
+                    </td>
+                    <td className="max-w-[280px] truncate px-4 py-3.5 text-sm text-slate-600">
+                      {stripHtml(m.mensaje)}
+                    </td>
+                    <td className="px-4 py-3.5">
+                      <span className="inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-black uppercase tracking-wide text-slate-600">
+                        {etiquetaPublico(m.publico_objetivo)}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3.5 text-right">
+                      <span className="inline-flex items-center justify-end gap-1 text-xs font-bold text-slate-600">
+                        <MorphIcon
+                          icon={Eye}
+                          size={14}
+                          strokeWidth={2.25}
+                          spring="snappy"
+                          className="shrink-0 text-green-600"
+                          aria-hidden
+                        />
+                        {vistas}
+                      </span>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       </div>
 
       <Dialog
         open={!!seleccionado}
-        onClose={() => setSeleccionado(null)}
+        onClose={cerrarDetalle}
         className="relative z-[200]"
       >
-        <div className="fixed inset-0 bg-black/80" aria-hidden="true" />
-        <div className="fixed inset-0 flex items-center justify-center p-0 md:p-4">
-          <DialogPanel className="w-screen h-screen md:h-[90vh] md:max-w-4xl md:rounded-2xl bg-white dark:bg-neutral-900 overflow-hidden flex flex-col">
+        <div
+          className="fixed inset-0 bg-slate-950/70 backdrop-blur-md"
+          aria-hidden="true"
+        />
+        <div className="fixed inset-0 flex items-stretch justify-center p-0 md:items-center md:p-6">
+          <DialogPanel className="flex h-dvh w-full max-w-none flex-col overflow-hidden rounded-none bg-white shadow-2xl shadow-slate-950/30 ring-1 ring-slate-900/10 md:h-auto md:max-h-[min(92vh,860px)] md:max-w-5xl md:rounded-3xl xl:max-w-6xl">
             {seleccionado ? (
-              <Fragment>
-                <div className="flex items-start justify-between gap-3 px-5 py-4 border-b shrink-0">
-                  <div>
-                    <h3 className="text-lg font-black">Detalles del Mensaje</h3>
-                    <p className="text-xs text-gray-500 mt-1">
-                      Enviado el{" "}
-                      {formatearFechaHoraMensajeLargo(seleccionado.created_at)}
+              <>
+                <div className="flex w-full shrink-0 items-center justify-between gap-3 bg-green-600 px-4 py-3 xl:px-6 xl:py-4">
+                  <div
+                    className="flex min-w-0 flex-1 items-center gap-2"
+                    onMouseEnter={() => setHover("titulo")}
+                    onMouseLeave={() => setHover(null)}
+                  >
+                    <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white/15 xl:h-11 xl:w-11">
+                      <MorphIcon
+                        icon={hover === "titulo" ? Radio : Megaphone}
+                        size={20}
+                        strokeWidth={2.25}
+                        spring="snappy"
+                        className="shrink-0 text-white"
+                        aria-hidden
+                      />
+                    </span>
+                    <p className="truncate text-xs font-black uppercase tracking-wide text-white xl:text-xl">
+                      Detalle de difusión
                     </p>
                   </div>
                   <button
                     type="button"
-                    onClick={() => setSeleccionado(null)}
-                    className="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-neutral-800"
+                    onClick={cerrarDetalle}
+                    onMouseEnter={() => setHover("cerrar")}
+                    onMouseLeave={() => setHover(null)}
+                    className="shrink-0 rounded-xl p-1.5 text-white transition-colors hover:bg-white/15 xl:p-2"
+                    aria-label="Cerrar"
                   >
-                    <X className="h-5 w-5 text-gray-500" />
+                    <MorphIcon
+                      icon={hover === "cerrar" ? XCircle : X}
+                      size={22}
+                      strokeWidth={2.25}
+                      spring="snappy"
+                      className="shrink-0"
+                      aria-hidden
+                    />
                   </button>
                 </div>
-                <div className="flex-1 overflow-y-auto px-5 py-5 space-y-6">
-                  {seleccionado.titulo?.trim() ? (
-                    <p className="text-sm font-black uppercase text-gray-800">
-                      {seleccionado.titulo}
-                    </p>
-                  ) : null}
-                  <p className="whitespace-pre-wrap text-lg md:text-xl text-gray-800 dark:text-gray-100">
-                    {seleccionado.mensaje}
-                  </p>
-                  <div className="flex flex-wrap gap-2">
-                    <span className="text-xs font-bold rounded-full bg-blue-100 text-blue-700 px-3 py-1">
-                      Público: {seleccionado.publico_objetivo}
-                    </span>
-                    <span className="text-xs font-bold rounded-full bg-green-100 text-green-700 px-3 py-1">
-                      Vistas Totales:{" "}
-                      {seleccionado.sis_mensajes_lecturas?.length ?? 0}
-                    </span>
-                  </div>
-                  <div>
-                    <h4 className="text-sm font-black uppercase mb-3">
-                      Reporte de Vistas
-                    </h4>
-                    {seleccionado.publico_objetivo === "Usuarios Específicos" ? (
-                      <ul className="space-y-2">
-                        {(seleccionado.usuarios_especificos ?? []).map((uid) => {
-                          const lectura =
-                            seleccionado.sis_mensajes_lecturas.find(
-                              (l) => l.user_id === uid,
-                            );
-                          return (
-                            <li
-                              key={uid}
-                              className="flex items-center justify-between gap-3 rounded-xl border border-gray-100 dark:border-neutral-800 px-3 py-2.5"
-                            >
-                              <span className="text-sm font-semibold">
-                                {nombreUsuario(usuarios, uid)}
-                              </span>
-                              {lectura ? (
-                                <span className="text-xs font-bold text-green-700">
-                                  Visto ·{" "}
-                                  {formatearFechaHoraMensajeLargo(
-                                    lectura.leido_en,
-                                  )}
-                                </span>
-                              ) : (
-                                <span className="inline-flex items-center gap-1 text-xs font-bold text-gray-400">
-                                  <Clock className="h-3.5 w-3.5" />
-                                  No visto aún
-                                </span>
-                              )}
-                            </li>
-                          );
-                        })}
-                      </ul>
-                    ) : seleccionado.sis_mensajes_lecturas.length === 0 ? (
-                      <p className="text-sm text-gray-500">
-                        Nadie ha visto este mensaje aún.
+                <div className="grid min-h-0 flex-1 grid-cols-1 md:grid-cols-2">
+                  <div className="min-h-0 space-y-4 overflow-y-auto border-b border-slate-200 bg-white px-4 py-4 md:border-b-0 md:border-r xl:space-y-6 xl:px-6 xl:py-6">
+                    <div>
+                      <h3 className="text-xs font-black tracking-tight text-slate-900 xl:text-xl">
+                        <MensajeHtml
+                          html={seleccionado.titulo?.trim() || "Sin título"}
+                          className="text-xs font-black xl:text-xl"
+                        />
+                      </h3>
+                      <p
+                        className="mt-2 inline-flex items-center gap-2 text-xs font-semibold text-slate-500 xl:mt-3 xl:text-xl"
+                        onMouseEnter={() => setHover("fecha")}
+                        onMouseLeave={() => setHover(null)}
+                      >
+                        <MorphIcon
+                          icon={hover === "fecha" ? CalendarClock : Calendar}
+                          size={18}
+                          strokeWidth={2.25}
+                          spring="snappy"
+                          className="shrink-0 text-green-600"
+                          aria-hidden
+                        />
+                        {formatearFechaHoraMensaje(seleccionado.created_at)}
                       </p>
-                    ) : (
-                      <ul className="space-y-2">
-                        {seleccionado.sis_mensajes_lecturas.map((l) => (
-                          <li
-                            key={l.user_id}
-                            className="flex items-center justify-between gap-3 rounded-xl border border-gray-100 dark:border-neutral-800 px-3 py-2.5"
-                          >
-                            <span className="text-sm font-semibold">
-                              {nombreUsuario(usuarios, l.user_id)}
-                            </span>
-                            <span className="text-xs font-bold text-green-700">
-                              Visto ·{" "}
-                              {formatearFechaHoraMensajeLargo(l.leido_en)}
-                            </span>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
+                    </div>
+                    <div className="grid grid-cols-2 gap-2.5 xl:gap-3">
+                      <div
+                        className="rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2.5 xl:px-4 xl:py-3.5"
+                        onMouseEnter={() => setHover("publico")}
+                        onMouseLeave={() => setHover(null)}
+                      >
+                        <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500 xl:text-xl">
+                          <MorphIcon
+                            icon={hover === "publico" ? UserCheck : Users}
+                            size={18}
+                            strokeWidth={2.25}
+                            spring="snappy"
+                            className="shrink-0 text-green-600"
+                            aria-hidden
+                          />
+                          Público
+                        </div>
+                        <p className="mt-1 text-xs font-black text-slate-900 xl:mt-1.5 xl:text-xl">
+                          {etiquetaPublico(seleccionado.publico_objetivo)}
+                        </p>
+                      </div>
+                      <div
+                        className="rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2.5 xl:px-4 xl:py-3.5"
+                        onMouseEnter={() => setHover("vistas")}
+                        onMouseLeave={() => setHover(null)}
+                      >
+                        <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500 xl:text-xl">
+                          <MorphIcon
+                            icon={hover === "vistas" ? EyeOff : Eye}
+                            size={18}
+                            strokeWidth={2.25}
+                            spring="snappy"
+                            className="shrink-0 text-green-600"
+                            aria-hidden
+                          />
+                          Vistas
+                        </div>
+                        <p className="mt-1 text-xs font-black text-green-700 xl:mt-1.5 xl:text-xl">
+                          {totalDetalle > 0
+                            ? `${vistasDetalle} de ${totalDetalle}`
+                            : vistasDetalle}
+                        </p>
+                      </div>
+                    </div>
+                    <section>
+                      <p className="mb-2 inline-flex items-center gap-2 text-xs font-black uppercase tracking-[0.14em] text-slate-500 xl:mb-3 xl:text-xl">
+                        <MorphIcon
+                          icon={MessageSquareText}
+                          size={18}
+                          strokeWidth={2.25}
+                          spring="snappy"
+                          className="shrink-0 text-green-600"
+                          aria-hidden
+                        />
+                        Mensaje
+                      </p>
+                      <div className="rounded-2xl border border-slate-200 bg-slate-50 px-3.5 py-3 xl:px-5 xl:py-4">
+                        <MensajeHtml
+                          html={seleccionado.mensaje}
+                          className="text-xs leading-relaxed text-slate-800 xl:text-xl"
+                        />
+                      </div>
+                    </section>
+                  </div>
+                  <div className="flex min-h-0 flex-col bg-slate-100">
+                    <div className="flex shrink-0 flex-col gap-2 border-b border-slate-200 px-3 py-2.5 sm:flex-row sm:items-center xl:gap-3 xl:px-4 xl:py-3">
+                      <p className="shrink-0 text-xs font-black uppercase tracking-[0.14em] text-slate-600 xl:text-xl">
+                        Lecturas
+                        {totalDetalle > 0 ? (
+                          <span className="ml-2 font-bold normal-case tracking-normal text-slate-500">
+                            {vistasDetalle}/{totalDetalle}
+                          </span>
+                        ) : null}
+                      </p>
+                      <label className="relative min-w-0 flex-1">
+                        <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">
+                          <MorphIcon
+                            icon={
+                              searchFocus || busquedaLecturas
+                                ? ScanSearch
+                                : Search
+                            }
+                            size={18}
+                            strokeWidth={2.25}
+                            spring="snappy"
+                            className="shrink-0"
+                            aria-hidden
+                          />
+                        </span>
+                        <input
+                          type="search"
+                          value={busquedaLecturas}
+                          onChange={(e) => setBusquedaLecturas(e.target.value)}
+                          onFocus={() => setSearchFocus(true)}
+                          onBlur={() => setSearchFocus(false)}
+                          placeholder="Buscar destinatario"
+                          className="h-10 w-full rounded-xl border border-slate-300 bg-white pl-10 pr-3 text-xs font-medium text-slate-800 outline-none transition focus:border-green-500 focus:ring-2 focus:ring-green-500/20 xl:h-11 xl:text-xl"
+                        />
+                      </label>
+                    </div>
+                    <div className="min-h-0 flex-1 overflow-auto">
+                      {filas.length === 0 ? (
+                        <p className="px-4 py-8 text-center text-xs font-semibold text-slate-400 xl:px-6 xl:py-10 xl:text-xl">
+                          Nadie ha visto este mensaje aún.
+                        </p>
+                      ) : filasFiltradas.length === 0 ? (
+                        <p className="px-4 py-8 text-center text-xs font-semibold text-slate-400 xl:px-6 xl:py-10 xl:text-xl">
+                          Sin coincidencias.
+                        </p>
+                      ) : (
+                        <table className="w-full min-w-[320px] text-left">
+                          <thead>
+                            <tr className="border-b border-slate-200 bg-slate-50 text-xs font-black uppercase tracking-wider text-slate-400 xl:text-xl">
+                              <th className="px-3 py-2.5 xl:px-4 xl:py-3">
+                                Destinatario
+                              </th>
+                              <th className="px-3 py-2.5 xl:px-4 xl:py-3">
+                                Estado
+                              </th>
+                              <th className="px-3 py-2.5 xl:px-4 xl:py-3">
+                                Fecha
+                              </th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {filasFiltradas.map(({ uid, lectura }) => (
+                              <tr
+                                key={uid}
+                                className="border-b border-slate-100 bg-white last:border-0"
+                              >
+                                <td className="max-w-[160px] truncate px-3 py-2.5 text-xs font-bold text-slate-900 xl:px-4 xl:py-3 xl:text-xl">
+                                  {nombreUsuario(usuarios, uid)}
+                                </td>
+                                <td className="whitespace-nowrap px-3 py-2.5 text-xs font-semibold xl:px-4 xl:py-3 xl:text-xl">
+                                  {lectura ? (
+                                    <span className="text-green-700">Visto</span>
+                                  ) : (
+                                    <span className="text-slate-500">
+                                      Pendiente
+                                    </span>
+                                  )}
+                                </td>
+                                <td className="whitespace-nowrap px-3 py-2.5 text-xs font-semibold text-slate-500 xl:px-4 xl:py-3 xl:text-xl">
+                                  {lectura
+                                    ? formatearFechaHoraMensaje(lectura.leido_en)
+                                    : "—"}
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      )}
+                    </div>
                   </div>
                 </div>
-              </Fragment>
+                <div className="shrink-0 border-t border-slate-200 bg-white px-4 py-3 md:hidden">
+                  <button
+                    type="button"
+                    onClick={cerrarDetalle}
+                    className="flex h-11 w-full items-center justify-center rounded-xl bg-green-600 text-xs font-bold text-white"
+                  >
+                    Salir
+                  </button>
+                </div>
+              </>
             ) : null}
           </DialogPanel>
         </div>

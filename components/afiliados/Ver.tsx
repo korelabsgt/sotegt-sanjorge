@@ -54,9 +54,8 @@ import { obtenerConfiguracionAction } from "@/components/dashboard/actions/confi
 import { loadAfiliacionVerDashboardAction } from "./actions/afiliacion-ver-dashboard";
 import ReporteLideresClasificacion from "./reportes/ReporteLideresClasificacion";
 import Difusion from "./Difusion";
-import PanelListaPestana from "./PanelListaPestana";
-import { TEMA_MENSAJES } from "./temaPestana";
 import { useAppShellLoading } from "@/components/AppShell";
+import useUserData from "@/hooks/sesion/useUserData";
 
 type Lugar = {
   id: number;
@@ -80,6 +79,7 @@ export const AFILIACION_VER_QK = ["afiliacion-ver-dashboard"] as const;
 
 export default function Ver() {
   const queryClient = useQueryClient();
+  const { cargando: userCargando } = useUserData();
 
   const {
     data: dashboard,
@@ -191,7 +191,6 @@ export default function Ver() {
   const [hoveredTitle, setHoveredTitle] = useState(false);
   const [searchFocused, setSearchFocused] = useState(false);
   const [hoveredTab, setHoveredTab] = useState<Tab | null>(null);
-  const [busquedaMensajes, setBusquedaMensajes] = useState("");
 
   const { data: afiliados = [], isPending: isLoadingAfiliados } = useQuery({
     queryKey: ["afiliados-gl"],
@@ -220,7 +219,10 @@ export default function Ver() {
   });
 
   const isInitialLoading =
-    dashboardPending || configPending || totalAfiliadosPending;
+    dashboardPending ||
+    configPending ||
+    totalAfiliadosPending ||
+    userCargando;
 
   useAppShellLoading(isInitialLoading);
 
@@ -386,17 +388,17 @@ export default function Ver() {
   return (
     <>
       <div className="px-2 md:px-6 flex flex-col">
-        <div className="mb-6 space-y-3 border-b border-slate-100 pb-5">
-          <div className="flex flex-col gap-3 pt-1.5 lg:flex-row lg:items-center lg:justify-between">
-            <div className="flex w-full items-center justify-center gap-3 lg:w-auto lg:justify-start">
+        <div className="mb-4 space-y-2 border-b border-slate-100 pb-3 md:mb-6 md:space-y-3 md:pb-5">
+          <div className="flex flex-col gap-2 pt-1 lg:flex-row lg:items-center lg:justify-between">
+            <div className="flex w-full items-center justify-center gap-2 lg:w-auto lg:justify-start lg:gap-3">
               <div
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#06c] via-blue-500 to-blue-400 shadow-md shadow-blue-500/25 ring-2 ring-white"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-[#06c] via-blue-500 to-blue-400 shadow-md shadow-blue-500/25 ring-2 ring-white md:h-11 md:w-11 md:rounded-xl"
                 onPointerEnter={() => setHoveredTitle(true)}
                 onPointerLeave={() => setHoveredTitle(false)}
               >
                 <MorphIcon
                   icon={hoveredTitle ? PieChart : BarChart3}
-                  size={22}
+                  size={16}
                   strokeWidth={2.25}
                   spring="snappy"
                   className="shrink-0 text-white"
@@ -404,7 +406,7 @@ export default function Ver() {
                 />
               </div>
               <div className="min-w-0 text-center lg:text-left">
-                <h1 className="text-lg font-black tracking-tight text-slate-900 md:text-xl">
+                <h1 className="text-base font-black tracking-tight text-slate-900 md:text-xl">
                   Gestión de Datos
                 </h1>
                 <p className="text-xs font-medium text-slate-500">
@@ -414,7 +416,7 @@ export default function Ver() {
             </div>
 
             <div
-              className={`grid gap-1.5 rounded-2xl bg-slate-100/95 p-1.5 shadow-sm ring-1 ring-slate-200/90 sm:inline-flex sm:flex-wrap ${esAdminOSuper ? "grid-cols-2" : "grid-cols-1"}`}
+              className={`grid gap-1 rounded-xl bg-slate-100/95 p-1 shadow-sm ring-1 ring-slate-200/90 sm:inline-flex sm:flex-wrap md:gap-1.5 md:rounded-2xl md:p-1.5 ${esAdminOSuper ? "grid-cols-2" : "grid-cols-1"}`}
             >
               <button
                 type="button"
@@ -424,11 +426,11 @@ export default function Ver() {
                 }}
                 onPointerEnter={() => setHoveredToolbar("stats")}
                 onPointerLeave={() => setHoveredToolbar(null)}
-                className="flex h-10 items-center justify-center gap-2 rounded-xl bg-white px-3 text-sm font-bold text-[#06c] shadow-sm transition-all hover:bg-blue-50 hover:shadow-md sm:px-4"
+                className="flex h-8 items-center justify-center gap-1.5 rounded-lg bg-white px-2 text-xs font-bold text-[#06c] shadow-sm transition-all hover:bg-blue-50 hover:shadow-md md:h-10 md:gap-2 md:rounded-xl md:px-4"
               >
                 <MorphIcon
                   icon={hoveredToolbar === "stats" ? PieChart : BarChart3}
-                  size={18}
+                  size={14}
                   strokeWidth={2.25}
                   spring="snappy"
                   className="shrink-0 text-current"
@@ -443,7 +445,7 @@ export default function Ver() {
                     onClick={() => setIsConfigOpen(true)}
                     onPointerEnter={() => setHoveredToolbar("config")}
                     onPointerLeave={() => setHoveredToolbar(null)}
-                    className="flex h-10 items-center justify-center gap-2 rounded-xl bg-white px-3 text-sm font-bold text-[#06c] shadow-sm transition-all hover:bg-blue-50 hover:shadow-md sm:px-4"
+                    className="flex h-8 items-center justify-center gap-1.5 rounded-lg bg-white px-2 text-xs font-bold text-[#06c] shadow-sm transition-all hover:bg-blue-50 hover:shadow-md md:h-10 md:gap-2 md:rounded-xl md:px-4"
                   >
                     <MorphIcon
                       icon={
@@ -451,7 +453,7 @@ export default function Ver() {
                           ? SlidersHorizontal
                           : Settings
                       }
-                      size={18}
+                      size={14}
                       strokeWidth={2.25}
                       spring="snappy"
                       className="shrink-0 text-current"
@@ -464,13 +466,13 @@ export default function Ver() {
                     onClick={handleOpenCreateLiderModal}
                     onPointerEnter={() => setHoveredToolbar("nuevo")}
                     onPointerLeave={() => setHoveredToolbar(null)}
-                    className="col-span-2 flex h-10 items-center justify-center gap-2 rounded-xl bg-[#06c] px-3 text-sm font-bold text-white shadow-md shadow-blue-500/25 transition-all hover:bg-[#0056b3] hover:shadow-lg sm:col-span-1 sm:px-4"
+                    className="col-span-2 flex h-8 items-center justify-center gap-1.5 rounded-lg bg-[#06c] px-2 text-xs font-bold text-white shadow-md shadow-blue-500/25 transition-all hover:bg-[#0056b3] hover:shadow-lg md:h-10 md:gap-2 md:rounded-xl md:px-4 sm:col-span-1"
                   >
                     <MorphIcon
                       icon={
                         hoveredToolbar === "nuevo" ? UserRoundPlus : UserPlus
                       }
-                      size={18}
+                      size={14}
                       strokeWidth={2.25}
                       spring="snappy"
                       className="shrink-0 text-current"
@@ -483,32 +485,34 @@ export default function Ver() {
             </div>
           </div>
 
-          <div className="rounded-2xl bg-slate-100/95 p-1.5 shadow-sm ring-1 ring-slate-200/90">
-            <div className="relative">
-              <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5">
-                <MorphIcon
-                  icon={searchFocused || searchTerm ? ScanSearch : Search}
-                  size={18}
-                  strokeWidth={2.25}
-                  spring="snappy"
-                  className="shrink-0 text-slate-400"
-                  aria-hidden
+          {activeTab !== "Mensajes" ? (
+            <div className="rounded-xl bg-slate-100/95 p-1 shadow-sm ring-1 ring-slate-200/90 md:rounded-2xl md:p-1.5">
+              <div className="relative">
+                <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-2.5 md:pl-3.5">
+                  <MorphIcon
+                    icon={searchFocused || searchTerm ? ScanSearch : Search}
+                    size={14}
+                    strokeWidth={2.25}
+                    spring="snappy"
+                    className="shrink-0 text-slate-400"
+                    aria-hidden
+                  />
+                </div>
+                <input
+                  type="text"
+                  placeholder="Buscar por nombre o DPI…"
+                  className="h-8 w-full rounded-lg border-0 bg-white pl-8 pr-3 text-xs text-[#06c] shadow-sm outline-none ring-0 transition-all placeholder:text-slate-400 focus:ring-2 focus:ring-blue-200 md:h-11 md:rounded-xl md:pl-10 md:pr-4 md:text-base"
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  onFocus={() => setSearchFocused(true)}
+                  onBlur={() => setSearchFocused(false)}
                 />
               </div>
-              <input
-                type="text"
-                placeholder="Buscar por nombre o DPI…"
-                className="h-11 w-full rounded-xl border-0 bg-white pl-10 pr-4 text-sm text-[#06c] shadow-sm outline-none ring-0 transition-all placeholder:text-slate-400 focus:ring-2 focus:ring-blue-200 md:text-base"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                onFocus={() => setSearchFocused(true)}
-                onBlur={() => setSearchFocused(false)}
-              />
             </div>
-          </div>
+          ) : null}
         </div>
 
-        <div className="grid grid-cols-2 gap-2.5 mb-6 md:flex md:border-b md:border-slate-200 md:overflow-x-auto md:no-scrollbar md:whitespace-nowrap md:gap-0.5">
+        <div className="mb-4 grid grid-cols-2 gap-1.5 md:mb-6 md:flex md:gap-0.5 md:overflow-x-auto md:whitespace-nowrap md:border-b md:border-slate-200 md:no-scrollbar">
           {tabsVer.map((tab) => {
             const activo = activeTab === tab.id;
             const hovered = hoveredTab === tab.id;
@@ -521,7 +525,7 @@ export default function Ver() {
                 onPointerLeave={() => setHoveredTab(null)}
                 onFocus={() => setHoveredTab(tab.id)}
                 onBlur={() => setHoveredTab(null)}
-                className={`flex items-center justify-center gap-2 py-3.5 px-3 rounded-lg text-sm font-bold uppercase tracking-wide transition-all w-full text-center leading-snug md:gap-2 md:flex-1 md:min-w-0 md:px-4 md:py-2.5 md:rounded-t-lg md:text-base border-b-4 md:-mb-px whitespace-normal md:whitespace-nowrap ${
+                className={`flex w-full items-center justify-center gap-1 rounded-lg border-b-4 px-2 py-2 text-center text-xs font-bold uppercase leading-snug tracking-wide transition-all whitespace-normal md:-mb-px md:min-w-0 md:flex-1 md:gap-2 md:rounded-t-lg md:px-4 md:py-2.5 md:text-base md:whitespace-nowrap ${
                   activo
                     ? `${tab.activo} ${tab.bordeActivo}`
                     : `text-slate-400 border-transparent ${tab.inactivo}`
@@ -529,7 +533,7 @@ export default function Ver() {
               >
                 <MorphIcon
                   icon={hovered || activo ? tab.iconHover : tab.icon}
-                  size={20}
+                  size={14}
                   strokeWidth={2.25}
                   spring="snappy"
                   className="shrink-0 text-current"
@@ -596,14 +600,7 @@ export default function Ver() {
           </>
         )}
         {esAdminOSuper && activeTab === "Mensajes" && (
-          <PanelListaPestana
-            tema={TEMA_MENSAJES}
-            placeholder="Buscar por nombre"
-            value={busquedaMensajes}
-            onChange={setBusquedaMensajes}
-          >
-            <Difusion usuarios={allUsers} searchTerm={busquedaMensajes} />
-          </PanelListaPestana>
+          <Difusion usuarios={allUsers} />
         )}
 
       </div>
@@ -619,9 +616,9 @@ export default function Ver() {
             <DialogPanel className="w-screen h-screen bg-white flex flex-col">
               <div className="flex justify-between items-center px-6 py-3 border-b shrink-0 bg-white z-10">
                 <div className="flex flex-col">
-                  <h3 className="text-base md:text-xl font-bold uppercase flex items-center gap-2">
+                  <h3 className="text-xs font-bold uppercase flex items-center gap-2 md:text-xl">
                     Estadísticas Generales{" "}
-                    <BarChart3Icon className="w-5 h-5 text-blue-600" />
+                    <BarChart3Icon className="w-4 h-4 text-blue-600 md:h-5 md:w-5" />
                   </h3>
                   <p className="text-[9px] text-gray-500 font-bold uppercase mt-1">
                     Análisis global de {afiliados.length} registros
@@ -665,8 +662,8 @@ export default function Ver() {
         <div className="fixed inset-0 flex items-center justify-center p-0 sm:p-4">
           <DialogPanel className="mx-auto w-full md:w-[70vw] max-w-none bg-white rounded-none sm:rounded-3xl shadow-2xl overflow-hidden h-full sm:h-[95vh] flex flex-col">
             <div className="p-6 border-b border-gray-100 flex justify-between items-center bg-gray-50/50 shrink-0">
-              <h2 className="text-2xl font-black text-blue-900 flex items-center gap-2">
-                <SettingsIcon className="h-6 w-6" /> Configuración del Sistema
+              <h2 className="flex items-center gap-2 text-base font-black text-blue-900 md:text-2xl">
+                <SettingsIcon className="h-4 w-4 md:h-6 md:w-6" /> Configuración del Sistema
               </h2>
               <button
                 onClick={() => setIsConfigOpen(false)}
