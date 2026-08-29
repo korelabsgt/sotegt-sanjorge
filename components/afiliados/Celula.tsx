@@ -168,9 +168,7 @@ export default function Celula({
                       }`}
                     >
                       <MorphIcon
-                        from={tab.icon}
-                        to={tab.iconHover}
-                        progress={activo ? 1 : 0}
+                        icon={activo ? tab.iconHover : tab.icon}
                         size={16}
                         strokeWidth={2.25}
                         spring="snappy"

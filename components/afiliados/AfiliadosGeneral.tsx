@@ -171,9 +171,7 @@ export default function AfiliadosGeneral({
               <Loader2 className="h-6 w-6 shrink-0 animate-spin" />
             ) : (
               <MorphIcon
-                from={FileSpreadsheetIcon}
-                to={Download}
-                progress={excelGeneralHovered ? 1 : 0}
+                icon={excelGeneralHovered ? Download : FileSpreadsheetIcon}
                 size={26}
                 strokeWidth={2.25}
                 spring="snappy"
