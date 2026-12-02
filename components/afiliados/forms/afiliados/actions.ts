@@ -55,12 +55,24 @@ export async function guardarAfiliadoAction(formData: any, idEditar?: string) {
 
   const tienePadron = formData.no_padron && formData.no_padron.trim() !== "";
 
+  if (
+    !idEditar &&
+    (!formData.estado_civil ||
+      !["Soltero(a)", "Casado(a)"].includes(formData.estado_civil))
+  ) {
+    return {
+      error: "Estado civil es requerido.",
+      field: "estado_civil",
+    };
+  }
+
   const dataToSend = {
     ...formData,
     empadronado: tienePadron ? true : formData.empadronado,
     no_padron: tienePadron ? formData.no_padron : null,
     politica_id: formData.politica_id || null,
     sub_politica_id: formData.sub_politica_id || null,
+    estado_civil: formData.estado_civil || null,
   };
 
   let result;

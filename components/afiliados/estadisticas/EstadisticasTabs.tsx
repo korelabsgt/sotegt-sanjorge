@@ -11,18 +11,22 @@ import {
   HeartPulse,
   Church,
   Landmark,
+  Heart,
+  HeartHandshake,
 } from "lucide";
 import type { Afiliado } from "../esquemas";
 import EstadisticasEdades from "./Edades";
 import EstadisticasLugares from "./Lugares";
 import EstadisticasCondicionEspecial from "./CondicionEspecial";
 import EstadisticasReligiones from "./Religion";
+import EstadisticasEstadoCivil from "./EstadoCivil";
 
 const TABS = [
   { id: "edades", label: "Edades", icon: Users, iconHover: UserRound },
   { id: "ubicacion", label: "Ubicación", icon: MapPin, iconHover: MapPinned },
   { id: "condicion", label: "Condición", icon: Stethoscope, iconHover: HeartPulse },
   { id: "religion", label: "Religión", icon: Church, iconHover: Landmark },
+  { id: "estado_civil", label: "Estado civil", icon: Heart, iconHover: HeartHandshake },
 ] as const;
 
 type TabId = (typeof TABS)[number]["id"];
@@ -92,6 +96,12 @@ export default function EstadisticasTabs({ afiliados }: Props) {
         {activeTab === "religion" && (
           <div className="bg-white border rounded-2xl p-4 md:p-6 shadow-sm w-full">
             <EstadisticasReligiones afiliados={afiliados} />
+          </div>
+        )}
+
+        {activeTab === "estado_civil" && (
+          <div className="bg-white border rounded-2xl p-4 md:p-6 shadow-sm w-full">
+            <EstadisticasEstadoCivil afiliados={afiliados} />
           </div>
         )}
       </div>

@@ -25,6 +25,7 @@ const ENCABEZADOS = [
   "Teléfono 3",
   "Edad",
   "Sexo",
+  "Estado civil",
   "Empadronado",
   "Ubicación",
   "Sector",
@@ -33,7 +34,7 @@ const ENCABEZADOS = [
   "Fecha de registro",
 ] as const;
 
-const ANCHOS = [8, 14, 22, 22, 16, 14, 14, 14, 14, 12, 14, 14, 24, 22, 18, 22, 18];
+const ANCHOS = [8, 14, 22, 22, 16, 14, 14, 14, 14, 12, 14, 16, 14, 24, 22, 18, 22, 18];
 
 const COLOR_TITULO = "FF0F172A";
 const COLOR_CABECERA = "FF0F172A";
@@ -83,17 +84,25 @@ function ordenarGrupo(list: Afiliado[]): FilaOrdenada[] {
     familiaresPorTitular.set(a.familiar_de, actuales);
   });
   const out: FilaOrdenada[] = [];
+  const visitados = new Set<string>();
+  const agregarFamiliares = (parentId: string) => {
+    (familiaresPorTitular.get(parentId) ?? []).forEach((f) => {
+      if (visitados.has(f.id)) return;
+      visitados.add(f.id);
+      out.push({ tipo: "familiar", afiliado: f });
+      agregarFamiliares(f.id);
+    });
+  };
   if (liderRow) {
+    visitados.add(liderRow.id);
     out.push({ tipo: "lider", afiliado: liderRow });
-    (familiaresPorTitular.get(liderRow.id) ?? []).forEach((f) =>
-      out.push({ tipo: "familiar", afiliado: f }),
-    );
+    agregarFamiliares(liderRow.id);
   }
   titulares.forEach((t) => {
+    if (visitados.has(t.id)) return;
+    visitados.add(t.id);
     out.push({ tipo: "miembro", afiliado: t });
-    (familiaresPorTitular.get(t.id) ?? []).forEach((f) =>
-      out.push({ tipo: "familiar", afiliado: f }),
-    );
+    agregarFamiliares(t.id);
   });
   return out;
 }
@@ -115,6 +124,7 @@ function valoresFila(
     a.telefono3 || "—",
     calcularEdad(a.nacimiento),
     a.sexo === "M" ? "Masculino" : "Femenino",
+    a.estado_civil || "—",
     a.empadronado ? "Sí" : "No",
     a.lugar_nombre || "—",
     a.sector_nombre || "—",

@@ -302,7 +302,7 @@ export default function AfiliadosForm({
   const [nuevoBeneficioNombre, setNuevoBeneficioNombre] = useState("");
   const [creandoBeneficio, setCreandoBeneficio] = useState(false);
 
-  const form = useAfiliadosForm();
+  const form = useAfiliadosForm(isEditMode);
   const {
     register,
     handleSubmit,
@@ -517,6 +517,7 @@ export default function AfiliadosForm({
       politica_id: null,
       sub_politica_id: null,
       beneficio_id: beneficioSeleccionado,
+      estado_civil: formData.estado_civil || null,
       religion: mostrandoNuevaReligion
         ? formData.religion_otra
         : formData.religion,
@@ -1066,6 +1067,25 @@ export default function AfiliadosForm({
                           <X className="w-4 h-4" />
                         </Button>
                       </div>
+                    )}
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-[10px] font-bold text-blue-600 uppercase block">
+                      Estado Civil
+                    </label>
+                    <select
+                      {...register("estado_civil")}
+                      className="w-full h-10 px-3 border rounded-md text-sm bg-white"
+                    >
+                      <option value=""></option>
+                      <option value="Soltero(a)">Soltero(a)</option>
+                      <option value="Casado(a)">Casado(a)</option>
+                    </select>
+                    {errors.estado_civil && (
+                      <p className="text-[10px] text-red-500">
+                        {errors.estado_civil.message}
+                      </p>
                     )}
                   </div>
 

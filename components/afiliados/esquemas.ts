@@ -61,6 +61,7 @@ export const afiliadoSchema = z.object({
   religion: z.string().min(1, "Religión es requerida"),
   religion_otra: z.string().optional(),
   condicion_especial: z.string().optional().nullable(),
+  estado_civil: z.enum(["Soltero(a)", "Casado(a)", ""]).optional().nullable(),
 });
 
 // Definimos AfiliadoFormData directamente desde Zod
@@ -80,6 +81,7 @@ export interface Afiliado extends AfiliadoFormData {
   telefono2?: string | null;
   telefono3?: string | null;
   condicion_especial?: string | null;
+  estado_civil?: "Soltero(a)" | "Casado(a)" | "" | null;
   familiar_de?: string | null;
   es_lider?: boolean | null;
   img?: string | null;

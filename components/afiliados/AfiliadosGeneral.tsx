@@ -237,15 +237,28 @@ export default function AfiliadosGeneral({
                 });
 
                 const todosOrdenados: Array<{ afiliado: Afiliado; tipo: "lider" | "familiar" | "miembro"; depth: number }> = [];
-                if (liderRow) todosOrdenados.push({ afiliado: liderRow, tipo: "lider", depth: 0 });
-                if (liderRow && familiaresPorTitular.has(liderRow.id)) {
-                  familiaresPorTitular.get(liderRow.id)!.forEach(fam => todosOrdenados.push({ afiliado: fam, tipo: "familiar", depth: 1 }));
+                const visitados = new Set<string>();
+                const agregarFamiliares = (parentId: string, depth: number) => {
+                  const hijos = familiaresPorTitular.get(parentId);
+                  if (!hijos) return;
+                  hijos.forEach((fam) => {
+                    if (visitados.has(fam.id)) return;
+                    visitados.add(fam.id);
+                    todosOrdenados.push({ afiliado: fam, tipo: "familiar", depth });
+                    agregarFamiliares(fam.id, depth + 1);
+                  });
+                };
+
+                if (liderRow) {
+                  visitados.add(liderRow.id);
+                  todosOrdenados.push({ afiliado: liderRow, tipo: "lider", depth: 0 });
+                  agregarFamiliares(liderRow.id, 1);
                 }
                 titulares.forEach(titular => {
+                  if (visitados.has(titular.id)) return;
+                  visitados.add(titular.id);
                   todosOrdenados.push({ afiliado: titular, tipo: "miembro", depth: 0 });
-                  if (familiaresPorTitular.has(titular.id)) {
-                    familiaresPorTitular.get(titular.id)!.forEach(fam => todosOrdenados.push({ afiliado: fam, tipo: "familiar", depth: 1 }));
-                  }
+                  agregarFamiliares(titular.id, 1);
                 });
 
                 return (
@@ -273,7 +286,7 @@ export default function AfiliadosGeneral({
                                 : "bg-blue-50/40 hover:bg-blue-100/60"
                             }`}
                           >
-                            <td className={`px-4 py-2 whitespace-nowrap ${depth > 0 ? "pl-12" : ""}`}>
+                            <td className={`px-4 py-2 whitespace-nowrap ${depth === 1 ? "pl-12" : depth >= 2 ? "pl-20" : ""}`}>
                               {tipo === "lider" ? (
                                 <span className="flex items-center gap-1 text-orange-600 font-black">
                                   <Crown className="w-3 h-3" /> {index + 1}

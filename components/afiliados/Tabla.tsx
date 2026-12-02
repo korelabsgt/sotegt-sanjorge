@@ -18,6 +18,7 @@ import {
   Download,
   UserPlus,
   Users,
+  ArrowLeft,
 } from "lucide-react";
 
 import { eliminar } from "./acciones";
@@ -37,6 +38,9 @@ interface Props {
   config?: any;
   totalEnCelula?: number;
   isFamilyView?: boolean;
+  familyLevel?: number;
+  familiaresPorTitularExterno?: Map<string, Afiliado[]>;
+  onAbrirSubFamilia?: (afiliado: Afiliado) => void;
 }
 
 export default function Tabla({
@@ -49,12 +53,15 @@ export default function Tabla({
   config,
   totalEnCelula,
   isFamilyView = false,
+  familyLevel = 0,
+  familiaresPorTitularExterno,
+  onAbrirSubFamilia,
 }: Props) {
   const puedeVerAcciones = true;
   const totalAfiliados = totalEnCelula ?? afiliados.length;
 
   const [gestionDpiAfiliado, setGestionDpiAfiliado] = useState<Afiliado | null>(null);
-  const [titularVerFamilia, setTitularVerFamilia] = useState<Afiliado | null>(null);
+  const [familiaStackIds, setFamiliaStackIds] = useState<string[]>([]);
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
   const toggleExpand = (id: string) => {
@@ -181,15 +188,28 @@ export default function Tabla({
 
   const titulares = isFamilyView ? afiliados : afiliados.filter((a) => !a.familiar_de);
   const familiaresPorTitular = new Map<string, Afiliado[]>();
-  
+
   if (!isFamilyView) {
-    afiliados.forEach(a => {
+    afiliados.forEach((a) => {
       if (a.familiar_de) {
         if (!familiaresPorTitular.has(a.familiar_de)) familiaresPorTitular.set(a.familiar_de, []);
         familiaresPorTitular.get(a.familiar_de)!.push(a);
       }
     });
   }
+
+  const familiaresMap = isFamilyView
+    ? (familiaresPorTitularExterno ?? familiaresPorTitular)
+    : familiaresPorTitular;
+
+  const currentFamilyId = familiaStackIds[familiaStackIds.length - 1] ?? null;
+  const titularVerFamilia = currentFamilyId
+    ? (afiliados.find((a) => a.id === currentFamilyId) ?? null)
+    : null;
+  const parentTitular =
+    familiaStackIds.length > 1
+      ? (afiliados.find((a) => a.id === familiaStackIds[0]) ?? null)
+      : null;
 
   const todosOrdenados: Array<{ afiliado: Afiliado; depth: number }> = titulares.map(a => ({ afiliado: a, depth: 0 }));
 
@@ -199,7 +219,12 @@ export default function Tabla({
       {todosOrdenados.map(({afiliado, depth}, index) => {
         const esLider = !!afiliado.es_lider;
         const esFamiliar = !!afiliado.familiar_de && !esLider;
-        const puedeEliminar = !(esLider && totalAfiliados > 1);
+        const cantidadFamiliares = familiaresMap.get(afiliado.id)?.length || 0;
+        const tieneFamiliares = cantidadFamiliares > 0;
+        const puedeEliminar = !(esLider && totalAfiliados > 1) && !tieneFamiliares;
+        const puedeAbrirFamilia =
+          (!isFamilyView && !esFamiliar) ||
+          (isFamilyView && familyLevel === 1 && index > 0 && !!onAbrirSubFamilia);
 
         return (
           <div
@@ -237,9 +262,17 @@ export default function Tabla({
                   >
                     {index + 1}
                   </div>
-                  <h3 className="text-sm font-black text-slate-800 uppercase leading-tight tracking-tight truncate">
-                    {afiliado.nombres} <span className="text-slate-600 font-bold">{afiliado.apellidos}</span>
-                  </h3>
+                  <div className="min-w-0 flex flex-col">
+                    <h3 className="text-sm font-black text-slate-800 uppercase leading-tight tracking-tight truncate">
+                      {afiliado.nombres} <span className="text-slate-600 font-bold">{afiliado.apellidos}</span>
+                    </h3>
+                    <span className="text-[11px] font-bold text-slate-500 mt-0.5 truncate">
+                      Estado civil:{" "}
+                      <span className={afiliado.estado_civil ? "text-indigo-700" : "text-slate-400 font-medium"}>
+                        {afiliado.estado_civil || "—"}
+                      </span>
+                    </span>
+                  </div>
                 </div>
 
                 {/* Right Side: Age & Gender */}
@@ -380,14 +413,20 @@ export default function Tabla({
                 {/* Primera Línea (Móvil) / Grupo Izquierdo (Desktop) */}
                 <div className="flex items-center justify-center gap-4 sm:gap-2 px-2 py-2.5 sm:p-0 w-full sm:w-auto">
                   {/* Ver Familia Button */}
-                  {!esFamiliar && !isFamilyView && (
+                  {puedeAbrirFamilia && (
                     <button
                       type="button"
                       className="inline-flex items-center justify-center rounded-lg px-3 py-1.5 gap-1.5 text-purple-600 hover:bg-purple-100 hover:text-purple-900 text-xs font-black uppercase transition-colors"
-                      onClick={() => setTitularVerFamilia(afiliado)}
+                      onClick={() => {
+                        if (isFamilyView && onAbrirSubFamilia) {
+                          onAbrirSubFamilia(afiliado);
+                        } else {
+                          setFamiliaStackIds([afiliado.id]);
+                        }
+                      }}
                     >
                       <Users className="w-4 h-4" />
-                      Familia ({familiaresPorTitular.get(afiliado.id)?.length || 0})
+                      Familia ({cantidadFamiliares})
                     </button>
                   )}
 
@@ -421,7 +460,13 @@ export default function Tabla({
                   <button
                     type="button"
                     disabled={!puedeEliminar}
-                    title={!puedeEliminar ? "No se puede eliminar al líder mientras tenga integrantes" : undefined}
+                    title={
+                      !puedeEliminar
+                        ? tieneFamiliares
+                          ? "No se puede eliminar mientras tenga familiares registrados"
+                          : "No se puede eliminar al líder mientras tenga integrantes"
+                        : undefined
+                    }
                     className="inline-flex items-center justify-center rounded-lg px-3 py-1.5 gap-1.5 text-red-600 hover:bg-red-100 hover:text-red-900 text-xs font-black uppercase transition-colors disabled:opacity-40"
                     onClick={() => puedeEliminar && eliminar(afiliado, onDataChange)}
                   >
@@ -446,7 +491,7 @@ export default function Tabla({
     />
 
     <Transition show={!!titularVerFamilia} as={Fragment}>
-      <Dialog as="div" className="relative z-50" onClose={() => setTitularVerFamilia(null)}>
+      <Dialog as="div" className="relative z-50" onClose={() => setFamiliaStackIds([])}>
         <TransitionChild
           as={Fragment}
           enter="ease-out duration-300"
@@ -473,6 +518,16 @@ export default function Tabla({
               <DialogPanel className="w-screen h-screen bg-white flex flex-col overflow-hidden">
                 <div className="flex justify-between items-center p-4 md:p-6 bg-white border-b shrink-0">
                   <div className="flex items-center gap-3">
+                    {familiaStackIds.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => setFamiliaStackIds((prev) => prev.slice(0, -1))}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-purple-200 bg-purple-50 px-3 py-1.5 text-xs font-black uppercase text-purple-700 hover:bg-purple-100 transition-colors"
+                      >
+                        <ArrowLeft className="w-4 h-4" />
+                        Volver
+                      </button>
+                    )}
                     <div className="bg-purple-100 p-2 rounded-lg">
                       <Users className="w-6 h-6 text-purple-600" />
                     </div>
@@ -481,12 +536,14 @@ export default function Tabla({
                         Familia de {titularVerFamilia?.nombres}
                       </Dialog.Title>
                       <p className="text-xs font-medium text-gray-500 uppercase mt-0.5">
-                        Gestión de grupo familiar
+                        {familiaStackIds.length > 1
+                          ? `Subgrupo familiar · ${parentTitular?.nombres || "Titular"}`
+                          : "Gestión de grupo familiar"}
                       </p>
                     </div>
                   </div>
                   <button
-                    onClick={() => setTitularVerFamilia(null)}
+                    onClick={() => setFamiliaStackIds([])}
                     className="text-blue-600 font-bold hover:underline text-sm uppercase px-4 py-2"
                   >
                     Cerrar
@@ -511,7 +568,7 @@ export default function Tabla({
                         lider={lider}
                         afiliados={[
                           titularVerFamilia,
-                          ...(familiaresPorTitular.get(titularVerFamilia.id) || []),
+                          ...(familiaresMap.get(titularVerFamilia.id) || []),
                         ]}
                         onEditar={onEditar}
                         onAnadirFamiliar={onAnadirFamiliar}
@@ -520,6 +577,11 @@ export default function Tabla({
                         config={config}
                         totalEnCelula={totalEnCelula}
                         isFamilyView={true}
+                        familyLevel={familiaStackIds.length}
+                        familiaresPorTitularExterno={familiaresMap}
+                        onAbrirSubFamilia={(familiar) =>
+                          setFamiliaStackIds((prev) => [...prev, familiar.id])
+                        }
                       />
                     </div>
                   )}

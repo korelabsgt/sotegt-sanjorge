@@ -591,7 +591,7 @@ export default function Lideres({
       </div>
 
       {/* Paginación */}
-      <div className="flex flex-col md:flex-row items-center justify-center gap-6 mt-8">
+      <div className="flex flex-col md:flex-row items-center justify-center gap-6 mt-8 pb-2">
         <div className="flex items-center gap-3">
           <Button
             size="sm"

@@ -147,3 +147,16 @@
 .mensaje-html em {
   font-style: italic;
 }
+
+@keyframes slash-blink {
+  0%, 49% {
+    opacity: 1;
+  }
+  50%, 100% {
+    opacity: 0;
+  }
+}
+
+.animate-slash-blink {
+  animation: slash-blink 1s step-end infinite;
+}

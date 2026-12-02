@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { useForm, UseFormReturn } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { afiliadoSchema, type AfiliadoFormData } from "./schemas";
+import { crearAfiliadoSchema, type AfiliadoFormData } from "./schemas";
 
 type Lider = {
   id: string;
@@ -11,9 +11,17 @@ type Lider = {
 };
 type AfiliadoType = any;
 
-export function useAfiliadosForm() {
+export function useAfiliadosForm(isEditMode: boolean = false) {
+  const isEditModeRef = useRef(isEditMode);
+  isEditModeRef.current = isEditMode;
+
   return useForm<AfiliadoFormData>({
-    resolver: zodResolver(afiliadoSchema),
+    resolver: (values, context, options) =>
+      zodResolver(crearAfiliadoSchema(isEditModeRef.current))(
+        values,
+        context,
+        options,
+      ),
     defaultValues: {
       nombres: "",
       apellidos: "",
@@ -31,6 +39,7 @@ export function useAfiliadosForm() {
       religion: "",
       religion_otra: "",
       condicion_especial: null,
+      estado_civil: "",
       familiar_de: null,
       beneficio_id: null,
       empadronado: false,
@@ -65,6 +74,7 @@ export function useInicializarFormulario(
           politica_id: (afiliadoAEditar as any).politica_id || null,
           sub_politica_id: (afiliadoAEditar as any).sub_politica_id || null,
           condicion_especial: afiliadoAEditar.condicion_especial || null,
+          estado_civil: afiliadoAEditar.estado_civil || "",
           familiar_de: afiliadoAEditar.familiar_de || null,
         } as AfiliadoFormData);
 
@@ -98,6 +108,7 @@ export function useInicializarFormulario(
           religion: "",
           religion_otra: "",
           condicion_especial: null,
+          estado_civil: "",
           familiar_de: familiarDeId || null,
           beneficio_id: null,
           empadronado: false,

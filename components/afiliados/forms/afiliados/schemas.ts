@@ -38,9 +38,25 @@ export const afiliadoSchema = z.object({
   religion: z.string().min(1, "Religión es requerida"),
   religion_otra: z.string().optional(),
   condicion_especial: z.string().optional().nullable(),
+  estado_civil: z.enum(["Soltero(a)", "Casado(a)", ""]).optional().nullable(),
   familiar_de: z.string().uuid().nullable().optional(),
   beneficio_id: z.number().nullable().optional(),
 });
+
+export function crearAfiliadoSchema(isEditMode: boolean) {
+  return afiliadoSchema.superRefine((data, ctx) => {
+    if (
+      !isEditMode &&
+      (!data.estado_civil || !["Soltero(a)", "Casado(a)"].includes(data.estado_civil))
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["estado_civil"],
+        message: "Estado civil es requerido",
+      });
+    }
+  });
+}
 
 export interface Afiliado extends AfiliadoFormData {
   id: string;
@@ -54,6 +70,7 @@ export interface Afiliado extends AfiliadoFormData {
   telefono2?: string | null;
   telefono3?: string | null;
   condicion_especial?: string | null;
+  estado_civil?: "Soltero(a)" | "Casado(a)" | "" | null;
   familiar_de?: string | null;
   beneficio_id?: number | null;
 }
