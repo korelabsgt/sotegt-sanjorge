@@ -282,11 +282,13 @@ export default function Ver() {
     return base;
   }, [esAdminOSuper, padronHabilitado]);
 
-  const invalidateAfiliadosRelatedQueries = () => {
-    queryClient.invalidateQueries({ queryKey: ["afiliados-lider"] });
-    queryClient.invalidateQueries({ queryKey: ["afiliados-gl"] });
-    queryClient.invalidateQueries({ queryKey: ["conteo_padron"] });
-    queryClient.invalidateQueries({ queryKey: ["total_afiliados"] });
+  const invalidateAfiliadosRelatedQueries = async () => {
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: ["afiliados-lider"] }),
+      queryClient.invalidateQueries({ queryKey: ["afiliados-gl"] }),
+      queryClient.invalidateQueries({ queryKey: ["conteo_padron"] }),
+      queryClient.invalidateQueries({ queryKey: ["total_afiliados"] }),
+    ]);
   };
 
   const fetchData = async () => {
@@ -294,7 +296,7 @@ export default function Ver() {
   };
 
   const refreshAfterDeletion = () => {
-    invalidateAfiliadosRelatedQueries();
+    void invalidateAfiliadosRelatedQueries();
     void fetchData();
   };
 
@@ -367,17 +369,19 @@ export default function Ver() {
   };
 
   const handleSaveAndCloseForm = async () => {
-    setIsFormOpen(false);
-    invalidateAfiliadosRelatedQueries();
+    await Promise.all([
+      invalidateAfiliadosRelatedQueries(),
+      fetchData(),
+    ]);
 
-    await fetchData();
+    setIsFormOpen(false);
 
     if (liderParaCelula) {
       const updatedLider = lideres.find((l) => l.id === liderParaCelula.id);
       if (updatedLider) {
         setLiderParaCelula(updatedLider);
-        setIsCelulaOpen(true);
       }
+      setIsCelulaOpen(true);
     }
   };
 

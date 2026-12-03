@@ -48,7 +48,7 @@ type LiderType = {
 interface Props {
   isOpen: boolean;
   onClose: () => void;
-  onSave: () => void;
+  onSave: () => void | Promise<void>;
   afiliadoAEditar?: Afiliado | null;
   liderPredefinidoId?: string | null;
   lugares: Lugar[];
@@ -545,7 +545,7 @@ export default function AfiliadosForm({
       `Afiliado ${isEditMode ? "actualizado" : "creado"} correctamente.`,
     );
     setMostrandoNuevaReligion(false);
-    onSave();
+    await onSave();
     onClose();
   };
 

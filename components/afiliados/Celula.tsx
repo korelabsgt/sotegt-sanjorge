@@ -40,10 +40,14 @@ export default function Celula({
   const [vistaActual, setVistaActual] = useState<Vista>("miembros");
   const [busqueda, setBusqueda] = useState("");
 
-  const { data: afiliadosDelLider = [], isLoading } = useQuery({
+  const {
+    data: afiliadosDelLider = [],
+    isLoading,
+    isFetching,
+  } = useQuery({
     queryKey: ["afiliados-lider", lider?.id],
     queryFn: () => obtenerAfiliadosAction(lider?.id),
-    enabled: isOpen && !!lider?.id,
+    enabled: !!lider?.id,
   });
 
   const { data: config } = useQuery({
@@ -129,7 +133,9 @@ export default function Celula({
                     <h3 className="text-sm md:text-base font-black uppercase truncate text-gray-900 leading-tight">
                       {lider.nombres} {lider.apellidos}
                     </h3>
-                    {isLoading && <Loader2 className="w-3.5 h-3.5 animate-spin text-blue-600 shrink-0" />}
+                    {(isLoading || isFetching) && (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin text-blue-600 shrink-0" />
+                    )}
                   </div>
                   {liderAfiliado?.created_at && (
                     <p className="text-[10px] text-gray-400 font-medium leading-tight mt-0.5">
